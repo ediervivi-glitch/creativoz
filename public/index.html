@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Proyección y sonido</title>
 <meta name="claude:search" content="Registro de disponibilidad para el equipo de proyección y sonido de los cultos de martes, jueves, sábado y domingo. Cada persona se apunta como disponible en los cultos de cada semana, pasando de una semana a otra, y la página muestra qué cultos tienen cubiertos proyección y sonido y cuáles faltan; con el móvil se puede enviar la confirmación por WhatsApp. Parecido a una hoja de inscripción o cuadrante de voluntarios de iglesia, en negro y amarillo con el logotipo de CreatiVoz Redes de IPUE Valencia Central.">
+<meta property="og:title" content="CreatiVoz · Proyección y sonido">
+<meta property="og:description" content="Apúntate a proyección y sonido para los cultos de IPUE Valencia Central.">
+<meta property="og:image" content="https://creativoz.netlify.app/logo.jpg">
+<meta property="og:url" content="https://creativoz.netlify.app/">
+<meta property="og:type" content="website">
+<link rel="icon" href="/logo.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;500;600;700&display=swap">
 </head><body>
 <style id="css">
@@ -127,7 +133,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <button class="more" id="hoyw">Volver a esta semana</button>
   <details class="cfg"><summary>Horarios y opciones</summary>
     <div class="hrs" id="hrs"></div>
-    <div class="tools"><button id="copy">Copiar resumen</button></div>
+    <div class="tools"><button id="copy">Compartir resumen</button></div>
   </details>
   <div class="status" id="status"></div>
 </main>
@@ -339,9 +345,20 @@ $('#prev').addEventListener('click',()=>{if(week>0){week--;renderList()}});
 $('#nextw').addEventListener('click',()=>{week++;renderList()});
 $('#hoyw').addEventListener('click',()=>{week=0;renderList()});
 $('#hrs').addEventListener('change',e=>{const i=e.target.closest('input[data-h]');if(!i)return;change(()=>{state.horas[i.dataset.h]=i.value})});
+function resumen(){const m=lunes(week),dom=new Date(m);dom.setDate(m.getDate()+6);
+  const ds=semana(week).filter(d=>!acabado(d));let tot=0,cub=0;
+  const bloques=ds.map(d=>{const k=key(d),l=r=>{const x=list(k,r);tot++;if(x.length)cub++;return x.length?x.join(', '):'⚠️ _falta gente_'};
+    return `*${NDIA[d.getDay()].toUpperCase()} ${fmt(d)}${hora(d)?' · '+hora(d):''}*\n🎥 Proyección: ${l('p')}\n🔊 Sonido: ${l('s')}`});
+  const L='━━━━━━━━━━━━━━';
+  return `🎬 *CreatiVoz Redes · IPUE Valencia Central*\n*PROYECCIÓN Y SONIDO*\n📅 ${$('#wtit').textContent} (${fmt(m)} – ${fmt(dom)})\n${L}\n\n`+
+    (bloques.length?bloques.join('\n\n'):'No quedan cultos esta semana.')+
+    `\n\n${L}\n`+(tot?(cub===tot?'✅ ¡Todos los puestos cubiertos!':`📊 ${cub} de ${tot} puestos cubiertos`)+'\n':'')+
+    `👉 Apúntate aquí: ${location.origin}`}
 $('#copy').addEventListener('click',async()=>{
-  const t=$('#wtit').textContent+' ('+$('#wsub').textContent+')\n\n'+semana(week).map(d=>{const k=key(d),f=r=>list(k,r).join(', ')||'— falta —';return `${NDIA[d.getDay()]} ${fmt(d)}${hora(d)?' '+hora(d):''}\n  Proyección: ${f('p')}\n  Sonido: ${f('s')}`}).join('\n');
-  try{await navigator.clipboard.writeText('Proyección y sonido\n\n'+t);toast('Resumen copiado. Pégalo en el grupo de WhatsApp.')}catch(e){toast('No se pudo copiar en este navegador.')}
+  const t=resumen();
+  try{const b=await (await fetch('logo.jpg')).blob(),f=new File([b],'creativoz.jpg',{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[f],text:t})){await navigator.share({files:[f],text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);toast('Resumen copiado. Pégalo en el grupo de WhatsApp: el enlace mostrará el logo.')}catch(e){toast('No se pudo copiar en este navegador.')}
 });
 
 if(semana(0).every(acabado))week=1;
