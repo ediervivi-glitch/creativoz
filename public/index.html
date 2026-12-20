@@ -6,6 +6,11 @@
 <meta property="og:image" content="https://creativoz.netlify.app/logo.jpg">
 <meta property="og:url" content="https://creativoz.netlify.app/">
 <meta property="og:type" content="website">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#111111">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CreatiVoz">
 <link rel="icon" href="/logo.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;500;600;700&display=swap">
 </head><body>
@@ -133,7 +138,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <button class="more" id="hoyw">Volver a esta semana</button>
   <details class="cfg"><summary>Horarios y opciones</summary>
     <div class="hrs" id="hrs"></div>
-    <div class="tools"><button id="copy">Compartir resumen</button></div>
+    <div class="tools"><button id="copy">Compartir resumen</button><button id="instalar" hidden>📲 Instalar app</button></div>
   </details>
   <div class="status" id="status"></div>
 </main>
@@ -361,6 +366,11 @@ $('#copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(t);toast('Resumen copiado. Pégalo en el grupo de WhatsApp: el enlace mostrará el logo.')}catch(e){toast('No se pudo copiar en este navegador.')}
 });
 
+let instEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instalar').hidden=false});
+window.addEventListener('appinstalled',()=>{$('#instalar').hidden=true;toast('¡App instalada! Búscala en tu pantalla de inicio.')});
+$('#instalar').addEventListener('click',async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice.catch(()=>{});instEv=null;$('#instalar').hidden=true});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 if(semana(0).every(acabado))week=1;
 renderHrs();render();setInterval(()=>{renderNext();renderRec();if(!hold&&!$('#ov').classList.contains('on'))renderList()},60000);
 (async()=>{
