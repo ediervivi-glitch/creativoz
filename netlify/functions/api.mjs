@@ -118,6 +118,8 @@ export default async (req) => {
 
     if (ruta === "estado") {
       if (req.method === "GET") return json({ ok: true, state: arreglar((await store().get("estado", { type: "json" })) || vacio()) });
+      // Solo los administradores pueden borrar a alguien ya apuntado
+      if (!esAdmin(yo) && Array.isArray(body.ops)) body.ops = body.ops.filter((o) => o.t !== "rem");
       const s = await modificar("estado", vacio, (s) => { arreglar(s); aplicar(s, body.ops); limpiar(s); return s; });
       const hoy = new Date().toISOString().slice(0, 10);
       const cambios = (Array.isArray(body.ops) ? body.ops : []).filter((o) => (o.t === "add" || o.t === "rem") && RN[o.r] && o.k >= hoy).slice(0, 5);

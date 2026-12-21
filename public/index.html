@@ -138,6 +138,8 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .urow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
 .urow .n{flex:1 1 160px}.urow small{color:var(--mut);display:block}
 .urow button{min-height:38px;font-size:14px;padding:0 12px}
+.pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
+.ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
 </style>
 
@@ -182,6 +184,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   </details>
   <div class="status" id="status"></div>
 </main>
+<footer class="pie">Creada por <b>edi83</b> · Versión 1.1</footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
@@ -273,8 +276,8 @@ function acabado(d){const[h,m]=(hora(d)||'23:59').split(':').map(Number);const f
 function roleBox(k,r,n,done){
   const l=list(k,r),mine=me&&l.some(x=>same(x,me));
   return `<div class="role${l.length?' ok':''}"><div class="h">${n}<small>${l.length?l.length+' disp.':'Sin nadie'}</small></div>
-  ${l.length?`<div class="names">${l.map(x=>`<span class="chip${me&&same(x,me)?' mine':''}">${esc(x)}${telOf(x)&&!done?`<a class="wa" href="${esc(waLink(x,k,r))}" target="_blank" rel="noopener" aria-label="Enviar WhatsApp a ${esc(x)}">WhatsApp</a>`:''}${done?'':`<button data-rm="${k}|${r}|${esc(x)}" aria-label="Quitar a ${esc(x)}">×</button>`}</span>`).join('')}</div>`:'<div style="height:8px"></div>'}
-  ${done?'':`<div class="ra"><button class="yo${mine?' on':''}" data-yo="${k}|${r}">${mine?'Ya no puedo':'Me apunto'}</button><button data-otro="${k}|${r}">+ Otra persona</button></div>`}</div>`;
+  ${l.length?`<div class="names">${l.map(x=>`<span class="chip${me&&same(x,me)?' mine':''}">${esc(x)}${telOf(x)&&!done?`<a class="wa" href="${esc(waLink(x,k,r))}" target="_blank" rel="noopener" aria-label="Enviar WhatsApp a ${esc(x)}">WhatsApp</a>`:''}${done||!esAdm()?'':`<button data-rm="${k}|${r}|${esc(x)}" aria-label="Quitar a ${esc(x)}">×</button>`}</span>`).join('')}</div>`:'<div style="height:8px"></div>'}
+  ${done?'':`<div class="ra">${mine&&!esAdm()?'<button class="yo on" disabled>✓ Apuntado</button>':`<button class="yo${mine?' on':''}" data-yo="${k}|${r}">${mine?'Ya no puedo':'Me apunto'}</button>`}<button data-otro="${k}|${r}">+ Otra persona</button></div>`}</div>`;
 }
 function renderList(){
   let h='',n=0;const today=key(new Date()),m=lunes(week),dom=new Date(m);dom.setDate(m.getDate()+6);
@@ -417,6 +420,7 @@ $('#instalar').addEventListener('click',async()=>{if(!instEv)return;instEv.promp
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 if(semana(0).every(acabado))week=1;
 renderHrs();render();setInterval(()=>{renderNext();renderRec();if(!hold&&!$('#ov').classList.contains('on'))renderList()},60000);
+const esAdm=()=>!!(usuario&&usuario.admin);
 function ponUsuario(){if(!usuario)return;me=usuario.nombre;myTel=usuario.tel;$('#yo').value=me;$('#tel').value='+'+myTel;setK(LSN,me);setK(LST,myTel)}
 function verAuth(on,msg,ok){$('#auth').classList.toggle('on',on);$('#amsg').textContent=msg||'';$('#amsg').classList.toggle('ok',!!ok)}
 function tab(reg){$('#fEntrar').hidden=reg;$('#fReg').hidden=!reg;$('#tEntrar').classList.toggle('on',!reg);$('#tReg').classList.toggle('on',reg);$('#amsg').textContent=''}
@@ -424,7 +428,8 @@ $('#tEntrar').addEventListener('click',()=>tab(false));$('#tReg').addEventListen
 function salir(caducada){if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
   state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
 async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();
-  $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="avisos" hidden>🔔 Activar avisos</button><button id="salir">Salir</button>`;
+  $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="avisos" hidden>🔔 Activar avisos</button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;
+  if($('#verus'))$('#verus').addEventListener('click',()=>{$('.cfg').open=true;$('#adm').scrollIntoView({behavior:'smooth'})});
   $('#salir').addEventListener('click',()=>salir(false));$('#avisos').addEventListener('click',()=>activarAvisos(true));
   activarAvisos(false);
   if(usuario.admin){$('#adm').hidden=false;cargarUsuarios();if(/[?&]usuarios/.test(location.search)){$('.cfg').open=true;setTimeout(()=>$('#adm').scrollIntoView({behavior:'smooth'}),300)}}
@@ -451,9 +456,10 @@ async function activarAvisos(pedir){const bt=$('#avisos');if(!bt)return;
 async function quitarAvisos(tk){try{if(!pushOK())return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/desuscribir',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8',Authorization:'Bearer '+tk},body:JSON.stringify({sub:sub.toJSON()})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}}
 async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
   try{const us=(await req('usuarios')).usuarios,pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado');
-    const fila=(u,bt)=>`<div class="urow"><div class="n">${esc(u.nombre)}${u.admin?'<span class="tag">admin</span>':''}<small>+${esc(u.tel)}</small></div>${bt}</div>`;
+    const fila=(u,bt)=>`<div class="urow"><div class="n">${esc(u.nombre)}${u.admin?'<span class="tag">admin</span>':''}<small>+${esc(u.tel)}${u.creado?' · registrado el '+new Date(u.creado).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):''}</small></div>${bt}</div>`;
     $('#ulist').innerHTML=(pend.length?'<p style="color:var(--gold);font-weight:700;margin:4px 0">Pendientes de aprobar</p>'+pend.map(u=>fila(u,`<button class="pri" data-ua="aprobar|${u.tel}">Aprobar</button><button data-ua="borrar|${u.tel}">Rechazar</button>`)).join(''):'<p style="color:var(--mut);margin:4px 0">No hay solicitudes pendientes.</p>')+
       '<p style="font-weight:700;margin:14px 0 4px">Equipo ('+ok.length+')</p>'+ok.map(u=>fila(u,u.tel===usuario.tel?'<small>Tú</small>':u.fijo?'<small>Administrador principal</small>':`<button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('');
+    if($('#verus'))$('#verus').textContent='👥 Usuarios ('+ok.length+')'+(pend.length?' · '+pend.length+' nuevo'+(pend.length>1?'s':''):'');
     const n=pend.length;$('.cfg summary').textContent='Horarios y opciones'+(n?` · ${n} solicitud${n>1?'es':''} pendiente${n>1?'s':''}`:'');if(n)$('.cfg').open=true}
   catch(e){}}
 $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b)return;const[accion,tel]=b.dataset.ua.split('|');
