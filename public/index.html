@@ -118,6 +118,27 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .rec .ra{gap:8px}
 .wbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#25d366;color:#08210f;font-weight:800;text-decoration:none}
 .wsm{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid #1f6b43;color:var(--ok);font-weight:700;text-decoration:none;font-size:14px}
+
+.auth{position:fixed;inset:0;z-index:90;background:linear-gradient(rgba(10,10,10,.88),rgba(10,10,10,.95)),var(--logo) center/cover,#0b0b0b;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.auth.on{display:flex}
+.abox{width:min(400px,100%);display:grid;gap:12px}
+.abox .logo{width:min(170px,45vw);margin:0 auto}
+.abox h1{margin:0;text-align:center;font-size:40px;line-height:1}.abox h1 span{color:var(--gold)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tabs button.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+.abox form{display:grid;gap:6px}.abox form[hidden]{display:none}
+.abox label{font-weight:600;font-size:15px}
+.abox input{min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.abox .pri{min-height:50px;margin-top:8px;font-size:17px}
+.amsg{min-height:22px;font-size:15px;color:var(--no)}.amsg.ok{color:var(--ok)}
+.ubar{max-width:1000px;margin:0 auto;padding:16px max(5vw,16px) 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ubar b{color:var(--gold)}.ubar button{min-height:38px;font-size:14px;padding:0 12px;margin-left:auto}
+.me{display:none!important}
+.adm{margin-top:18px}.adm h3{margin:0 0 8px;font-size:24px}
+.urow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
+.urow .n{flex:1 1 160px}.urow small{color:var(--mut);display:block}
+.urow button{min-height:38px;font-size:14px;padding:0 12px}
+.urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
 </style>
 
 <div id="app">
@@ -128,6 +149,24 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <div class="txt"><div><h1>Proyección <span>y</span> sonido</h1><p class="sub">Disponibilidad para los cultos de martes, jueves, sábado y domingo</p></div>
   <section class="next" id="next" aria-live="polite"></section></div>
 </div></header>
+<div class="auth on" id="auth"><div class="abox">
+  <div class="logo" role="img" aria-label="CreatiVoz Redes, IPUE Valencia Central"></div>
+  <h1>Proyección <span>y</span> sonido</h1>
+  <div class="tabs"><button type="button" id="tEntrar" class="on">Entrar</button><button type="button" id="tReg">Registrarse</button></div>
+  <form id="fEntrar" novalidate>
+    <label for="eTel">Móvil</label><input id="eTel" type="tel" inputmode="tel" autocomplete="username" placeholder="612 345 678">
+    <label for="eClave">Contraseña</label><input id="eClave" type="password" autocomplete="current-password">
+    <button type="submit" class="pri">Entrar</button>
+  </form>
+  <form id="fReg" hidden novalidate>
+    <label for="rNom">Nombre y apellido</label><input id="rNom" autocomplete="name">
+    <label for="rTel">Móvil</label><input id="rTel" type="tel" inputmode="tel" autocomplete="username" placeholder="612 345 678">
+    <label for="rClave">Contraseña (mínimo 6 caracteres)</label><input id="rClave" type="password" autocomplete="new-password">
+    <button type="submit" class="pri">Crear cuenta</button>
+  </form>
+  <div class="amsg" id="amsg" role="status"></div>
+</div></div>
+<div class="ubar" id="ubar"></div>
 <div class="me"><div><label for="yo">Tu nombre</label><input id="yo" placeholder="Escribe tu nombre" autocomplete="name"></div>
 <div><label for="tel">Tu móvil *</label><input id="tel" type="tel" inputmode="tel" placeholder="612 345 678" autocomplete="tel"></div>
 <p>Escribe tu nombre y tu móvil (obligatorio) y pulsa «Me apunto». Después podrás avisar al grupo de WhatsApp con un toque. Las casillas se vacían para la siguiente persona. El móvil lo verán quienes tengan acceso a esta página.</p></div>
@@ -138,6 +177,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <button class="more" id="hoyw">Volver a esta semana</button>
   <details class="cfg"><summary>Horarios y opciones</summary>
     <div class="hrs" id="hrs"></div>
+    <div class="adm" id="adm" hidden><h3>Usuarios</h3><div id="ulist"></div></div>
     <div class="tools"><button id="copy">Compartir resumen</button><button id="instalar" hidden>📲 Instalar app</button></div>
   </details>
   <div class="status" id="status"></div>
@@ -161,7 +201,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 <div class="toast" id="toast"><span id="tmsg"></span><a id="twa" target="_blank" rel="noopener">WhatsApp</a><button id="tundo">Deshacer</button></div>
 </div>
 
-<script type="application/json" id="data">{"ejemplo":false,"horas":{"0":"11:00","2":"20:00","4":"20:00","6":"19:00"},"disp":{"2026-12-08":{"p":[],"s":[]},"2026-12-10":{"p":["Edier Hurtado"],"s":[]},"2026-12-22":{"p":["edier andres Hurtado lemus"],"s":["Edier Hurtado"]}},"tel":{"edier hurtado":"34711739021","ainara hurtado":"34670822470","andrés":"34711739021","edier":"34711739021","edier andres hurtado lemus":"34711739021"}}</script>
+<script type="application/json" id="data">{"ejemplo":false,"horas":{"0":"11:00","2":"20:00","4":"20:00","6":"19:00"},"disp":{},"tel":{}}</script>
 <script id="main">{
 const HEAD='<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Proyección y sonido</title>\n<meta name="claude:search" content="Registro de disponibilidad para el equipo de proyección y sonido de los cultos de martes, jueves, sábado y domingo. Cada persona se apunta como disponible en los cultos de cada semana, pasando de una semana a otra, y la página muestra qué cultos tienen cubiertos proyección y sonido y cuáles faltan; con el móvil se puede enviar la confirmación por WhatsApp. Parecido a una hoja de inscripción o cuadrante de voluntarios de iglesia, en negro y amarillo con el logotipo de CreatiVoz Redes de IPUE Valencia Central.">\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;500;600;700&display=swap">\n</head>';
 const $=s=>document.querySelector(s);
@@ -272,7 +312,7 @@ function docHTML(){
 }
 function status(t){$('#status').textContent=t}
 function prune(){const t=key(new Date(Date.now()-60*864e5));for(const k in state.disp)if(k<t)delete state.disp[k]}
-const API='/api/estado';
+const API='/api/estado',LTK='cv-token';let token=getK(LTK),usuario=null;
 const apiOK=()=>location.protocol.startsWith('http');
 const cp=o=>JSON.parse(JSON.stringify(o));
 let base=null,busy=false,again=false;
@@ -286,8 +326,12 @@ function diff(a,b){const ops=[],ks=new Set([...Object.keys(a.disp||{}),...Object
 function apply(st,ops){for(const o of ops){if(o.t==='add'||o.t==='rem'){const e=st.disp[o.k]=st.disp[o.k]||{p:[],s:[]};e[o.r]=(e[o.r]||[]).filter(x=>!same(x,o.n));if(o.t==='add')e[o.r].push(o.n)}
   else if(o.t==='tel')st.tel[o.n]=o.v;else if(o.t==='hora')st.horas[o.d]=o.v}return st}
 function fix(st){st=st||{};st.horas=st.horas||{};st.disp=st.disp||{};st.tel=st.tel||{};st.ejemplo=false;return st}
-async function api(body){const r=body?await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}):await fetch(API+'?t='+Date.now());
-  const j=await r.json();if(!j.ok)throw new Error(j.error||'error');return fix(j.state)}
+async function req(ruta,body){const h={'Content-Type':'text/plain;charset=utf-8'};if(token)h.Authorization='Bearer '+token;
+  const r=await fetch('/api/'+ruta+(body?'':'?t='+Date.now()),body?{method:'POST',headers:h,body:JSON.stringify(body)}:{headers:h});
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status===401&&ruta!=='entrar'){salir(true);throw new Error('sesion')}
+  if(!j.ok){const e=new Error(j.error||'Error');e.status=r.status;throw e}return j}
+async function api(body){return fix((await req('estado',body)).state)}
 async function push(){if(!apiOK()||!base)return;if(busy){again=true;return}
   const ops=diff(base,state);if(!ops.length){status('Guardado');return}
   busy=true;const sent=cp(state);status('Guardando…');
@@ -331,7 +375,7 @@ $('#list').addEventListener('click',e=>{
     const had=list(k,r).some(x=>same(x,me));const f=foto();
     change(()=>{state.ejemplo=false;syncTel();had?rem(k,r,me):add(k,r,me)});
     const nm=me;aviso(nm,k,r,had,f);
-    me='';myTel='';setK(LSN,'');setK(LST,'');$('#yo').value='';$('#tel').value='';render();return}
+    ponUsuario();render();return}
   if(b.dataset.rm){const[k,r,...n]=b.dataset.rm.split('|');const nm=n.join('|'),prev=snap();
     change(()=>{rem(k,r,nm)});toast(nm+' quitado',()=>{state.disp=prev});return}
   if(b.dataset.otro){const[k,r]=b.dataset.otro.split('|');adding=[k,r];const[y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d);
@@ -373,16 +417,44 @@ $('#instalar').addEventListener('click',async()=>{if(!instEv)return;instEv.promp
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 if(semana(0).every(acabado))week=1;
 renderHrs();render();setInterval(()=>{renderNext();renderRec();if(!hold&&!$('#ov').classList.contains('on'))renderList()},60000);
+function ponUsuario(){if(!usuario)return;me=usuario.nombre;myTel=usuario.tel;$('#yo').value=me;$('#tel').value='+'+myTel;setK(LSN,me);setK(LST,myTel)}
+function verAuth(on,msg,ok){$('#auth').classList.toggle('on',on);$('#amsg').textContent=msg||'';$('#amsg').classList.toggle('ok',!!ok)}
+function tab(reg){$('#fEntrar').hidden=reg;$('#fReg').hidden=!reg;$('#tEntrar').classList.toggle('on',!reg);$('#tReg').classList.toggle('on',reg);$('#amsg').textContent=''}
+$('#tEntrar').addEventListener('click',()=>tab(false));$('#tReg').addEventListener('click',()=>tab(true));
+function salir(caducada){token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
+  state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
+async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();
+  $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="salir">Salir</button>`;
+  $('#salir').addEventListener('click',()=>salir(false));
+  if(usuario.admin){$('#adm').hidden=false;cargarUsuarios()}
+  await cargar()}
+$('#fEntrar').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'Entrando…',true);
+  try{await entrar(await req('entrar',{tel:$('#eTel').value,clave:$('#eClave').value}));$('#eClave').value=''}catch(x){verAuth(true,x.message)}});
+$('#fReg').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'Enviando…',true);
+  try{const j=await req('registro',{nombre:$('#rNom').value,tel:$('#rTel').value,clave:$('#rClave').value});$('#rClave').value='';
+    if(j.token){await entrar(j);toast('Eres el administrador de la app.');return}
+    tab(false);$('#eTel').value=$('#rTel').value;verAuth(true,'Solicitud enviada. Podrás entrar cuando el administrador apruebe tu cuenta.',true)}
+  catch(x){verAuth(true,x.message)}});
+async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
+  try{const us=(await req('usuarios')).usuarios,pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado');
+    const fila=(u,bt)=>`<div class="urow"><div class="n">${esc(u.nombre)}${u.admin?'<span class="tag">admin</span>':''}<small>+${esc(u.tel)}</small></div>${bt}</div>`;
+    $('#ulist').innerHTML=(pend.length?'<p style="color:var(--gold);font-weight:700;margin:4px 0">Pendientes de aprobar</p>'+pend.map(u=>fila(u,`<button class="pri" data-ua="aprobar|${u.tel}">Aprobar</button><button data-ua="borrar|${u.tel}">Rechazar</button>`)).join(''):'<p style="color:var(--mut);margin:4px 0">No hay solicitudes pendientes.</p>')+
+      '<p style="font-weight:700;margin:14px 0 4px">Equipo ('+ok.length+')</p>'+ok.map(u=>fila(u,u.tel===usuario.tel?'<small>Tú</small>':`<button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('');
+    const n=pend.length;$('.cfg summary').textContent='Horarios y opciones'+(n?` · ${n} solicitud${n>1?'es':''} pendiente${n>1?'s':''}`:'');if(n)$('.cfg').open=true}
+  catch(e){}}
+$('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b)return;const[accion,tel]=b.dataset.ua.split('|');
+  if(accion==='borrar'&&!confirm('¿Seguro que quieres quitar esta cuenta?'))return;
+  try{await req('usuarios',{accion,tel});cargarUsuarios()}catch(x){toast(x.message)}});
+async function cargar(){
+  try{const srv=await api();base=cp(srv);state=cp(srv);renderHrs();render();status('');if(pending){pending=false;push()}}
+  catch(e){if(e.message!=='sesion'){status('Sin conexión. Se reintentará.');setTimeout(cargar,20000)}}}
 (async()=>{
-  const ini=cp(fix(state));
-  try{const c=JSON.parse(localStorage.getItem(LS));if(c&&c.disp){state=fix(c);renderHrs();render()}}catch(e){}
-  if(!apiOK()){status('Abre la página desde su enlace de Netlify para que se guarde para todo el equipo.');return}
-  try{let srv=await api();
-    if(!Object.keys(srv.disp).length&&(Object.keys(ini.disp).length||Object.keys(ini.tel).length))srv=await api({init:ini});
-    const loc=pending?diff(ini,state):[];base=cp(srv);state=apply(cp(srv),loc);renderHrs();render();status('');
-    if(pending){pending=false;push()}}
-  catch(e){status('Sin conexión. Se guarda en este dispositivo y se reintentará.');setTimeout(()=>location.reload(),60000)}
-  setInterval(pull,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+  if(!apiOK()){status('Abre la página desde su enlace de Netlify.');return}
+  if(!token){verAuth(true);return}
+  try{const j=await req('yo');await entrar({token,usuario:j.usuario})}
+  catch(e){if(e.message!=='sesion')verAuth(true,'Sin conexión. Inténtalo de nuevo.')}
+  setInterval(()=>{if(usuario){pull();if(usuario.admin)cargarUsuarios()}},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario)pull()});
 })();
 }</script>
 </body></html>
