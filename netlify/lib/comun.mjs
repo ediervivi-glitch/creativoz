@@ -73,3 +73,8 @@ export async function telsAdmins() {
   const us = (await store().get("usuarios", { type: "json" })) || {};
   return Object.values(us).filter((u) => u.estado === "aprobado" && esAdmin(u)).map((u) => u.tel);
 }
+
+export async function telsTodos() {
+  const us = (await store().get("usuarios", { type: "json" })) || {};
+  return Object.values(us).filter((u) => u.estado === "aprobado" || ADMINS.includes(u.tel)).map((u) => u.tel);
+}

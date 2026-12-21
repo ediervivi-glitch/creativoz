@@ -146,6 +146,9 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 #nest button{width:100%;margin-bottom:10px}
 .nit{border-top:1px solid var(--line);padding:10px 0}.nit div{color:var(--mut);font-size:15px}.nit small{color:var(--mut);font-size:12px}
 .nit.nuevo b::before{content:"● ";color:var(--gold)}
+.upd{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:95;width:min(520px,94vw);background:#1b1b19;border:2px solid var(--gold);border-radius:16px;padding:12px 12px 12px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.upd[hidden]{display:none}.upd>div{flex:1}.upd b{color:var(--gold)}#updn{font-size:14px;color:var(--mut)}
+#updx{width:40px;padding:0;font-size:20px;background:transparent;border:0}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -192,7 +195,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   </details>
   <div class="status" id="status"></div>
 </main>
-<footer class="pie">Creada por <b>edi83</b> · Versión 1.1</footer>
+<footer class="pie">Creada por <b>edi83</b> · Versión <span id="ver">1.2</span></footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
@@ -209,6 +212,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <a class="wgo" id="wgo" target="_blank" rel="noopener">Enviar por WhatsApp</a>
   <button type="button" class="wcl" id="wcl">Cancelar</button>
 </div></div>
+<div class="upd" id="upd" hidden role="status"><div><b id="updt"></b><div id="updn"></div></div><button class="pri" id="updb"></button><button id="updx" aria-label="Cerrar">×</button></div>
 <div class="ov" id="nov" role="dialog" aria-modal="true" aria-labelledby="ntit"><div class="sheet">
   <h2 id="ntit">🔔 Avisos</h2><div id="nest"></div><div id="nlist"></div>
   <div class="btns"><button type="button" id="ncl">Cerrar</button></div>
@@ -444,7 +448,7 @@ async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth
   $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="campana" aria-label="Avisos">🔔<span id="cnum" hidden></span></button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;
   if($('#verus'))$('#verus').addEventListener('click',()=>{$('.cfg').open=true;$('#adm').scrollIntoView({behavior:'smooth'})});
   $('#salir').addEventListener('click',()=>salir(false));$('#campana').addEventListener('click',abrirAvisos);
-  activarAvisos(false);cargarBuzon(true);
+  activarAvisos(false);cargarBuzon(true);comprobarVersion();
   if(usuario.admin){$('#adm').hidden=false;cargarUsuarios();if(/[?&]usuarios/.test(location.search)){$('.cfg').open=true;setTimeout(()=>$('#adm').scrollIntoView({behavior:'smooth'}),300)}}
   await cargar()}
 $('#fEntrar').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'Entrando…',true);
@@ -486,6 +490,16 @@ function marcaCampana(){const c=$('#cnum');if(!c)return;const visto=+getK(LSV)||
   c.hidden=!(n||e==='off');c.textContent=n?(n>9?'9+':n):'!'}
 function abrirAvisos(){renderNov();$('#nov').classList.add('on');setK(LSV,String(Date.now()));setTimeout(marcaCampana,50)}
 let ultimoAviso=0;
+const APP_VER='1.2',LSVER='cv-version';
+function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false}
+$('#updx').addEventListener('click',()=>{$('#upd').hidden=true});
+async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'}),j=await r.json();
+  if(j.v&&j.v!==APP_VER)verUpd('🎉 Nueva actualización disponible (v'+esc(j.v)+')',(j.notas||[]).map(esc).join(' · '),'Actualizar',async()=>{
+    $('#updb').textContent='Actualizando…';try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}
+    try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()});
+  else{const vista=getK(LSVER);if(vista&&vista!==APP_VER&&usuario)verUpd('✨ Actualizada a la versión '+APP_VER,(j.notas||[]).map(n=>'• '+esc(n)).join('<br>'),'¡Entendido!',()=>{$('#upd').hidden=true});setK(LSVER,APP_VER)}}
+  catch(e){}}
+
 async function cargarBuzon(inicio){if(!usuario)return;try{const l=(await req('buzon')).avisos||[];const prev=ultimoAviso;avisos=l;ultimoAviso=l.length?l[0].t:0;
   if(!inicio&&prev&&ultimoAviso>prev){const nuevos=l.filter(a=>a.t>prev);toast(nuevos[0].title+': '+nuevos[0].body);
     if(!pushSub&&'Notification' in window&&Notification.permission==='granted'){try{const reg=await navigator.serviceWorker.ready;nuevos.slice(0,3).forEach(a=>reg.showNotification(a.title,{body:a.body,icon:'/icon-192.png',badge:'/badge-96.png'}))}catch(e){}}}
@@ -505,13 +519,14 @@ $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-u
 async function cargar(){
   try{const srv=await api();base=cp(srv);state=cp(srv);renderHrs();render();status('');if(pending){pending=false;push()}}
   catch(e){if(e.message!=='sesion'){status('Sin conexión. Se reintentará.');setTimeout(cargar,20000)}}}
+setInterval(()=>{if(usuario){pull();cargarBuzon();if(usuario.admin)cargarUsuarios()}},30000);
+setInterval(()=>{if(usuario)comprobarVersion()},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario){pull();cargarBuzon();comprobarVersion()}});
 (async()=>{
   if(!apiOK()){status('Abre la página desde su enlace de Netlify.');return}
   if(!token){verAuth(true);return}
   try{const j=await req('yo');await entrar({token,usuario:j.usuario})}
   catch(e){if(e.message!=='sesion')verAuth(true,'Sin conexión. Inténtalo de nuevo.')}
-  setInterval(()=>{if(usuario){pull();cargarBuzon();if(usuario.admin)cargarUsuarios()}},30000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario){pull();cargarBuzon()}});
 })();
 }</script>
 </body></html>
