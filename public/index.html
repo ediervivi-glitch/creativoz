@@ -421,12 +421,13 @@ function ponUsuario(){if(!usuario)return;me=usuario.nombre;myTel=usuario.tel;$('
 function verAuth(on,msg,ok){$('#auth').classList.toggle('on',on);$('#amsg').textContent=msg||'';$('#amsg').classList.toggle('ok',!!ok)}
 function tab(reg){$('#fEntrar').hidden=reg;$('#fReg').hidden=!reg;$('#tEntrar').classList.toggle('on',!reg);$('#tReg').classList.toggle('on',reg);$('#amsg').textContent=''}
 $('#tEntrar').addEventListener('click',()=>tab(false));$('#tReg').addEventListener('click',()=>tab(true));
-function salir(caducada){token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
+function salir(caducada){if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
   state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
 async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();
-  $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="salir">Salir</button>`;
-  $('#salir').addEventListener('click',()=>salir(false));
-  if(usuario.admin){$('#adm').hidden=false;cargarUsuarios()}
+  $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="avisos" hidden>🔔 Activar avisos</button><button id="salir">Salir</button>`;
+  $('#salir').addEventListener('click',()=>salir(false));$('#avisos').addEventListener('click',()=>activarAvisos(true));
+  activarAvisos(false);
+  if(usuario.admin){$('#adm').hidden=false;cargarUsuarios();if(/[?&]usuarios/.test(location.search)){$('.cfg').open=true;setTimeout(()=>$('#adm').scrollIntoView({behavior:'smooth'}),300)}}
   await cargar()}
 $('#fEntrar').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'Entrando…',true);
   try{await entrar(await req('entrar',{tel:$('#eTel').value,clave:$('#eClave').value}));$('#eClave').value=''}catch(x){verAuth(true,x.message)}});
@@ -435,11 +436,24 @@ $('#fReg').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'
     if(j.token){await entrar(j);toast('Eres el administrador de la app.');return}
     tab(false);$('#eTel').value=$('#rTel').value;verAuth(true,'Solicitud enviada. Podrás entrar cuando el administrador apruebe tu cuenta.',true)}
   catch(x){verAuth(true,x.message)}});
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function activarAvisos(pedir){const bt=$('#avisos');if(!bt)return;
+  if(!pushOK()){bt.hidden=true;return}
+  if(Notification.permission==='denied'){bt.hidden=!pedir;if(pedir)toast('Los avisos están bloqueados. Actívalos en los ajustes del navegador para esta web.');return}
+  if(Notification.permission!=='granted'&&!pedir){bt.hidden=false;return}
+  try{if(pedir&&(await Notification.requestPermission())!=='granted'){bt.hidden=false;return}
+    const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+    if(!sub){const k=(await req('push-clave')).clave;sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)})}
+    await req('suscribir',{sub:sub.toJSON()});bt.hidden=true;
+    if(pedir){await req('prueba',{});toast('¡Avisos activados! Te llegará una notificación de prueba.')}}
+  catch(e){bt.hidden=false;if(pedir)toast('No se pudieron activar los avisos en este dispositivo.')}}
+async function quitarAvisos(tk){try{if(!pushOK())return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/desuscribir',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8',Authorization:'Bearer '+tk},body:JSON.stringify({sub:sub.toJSON()})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}}
 async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
   try{const us=(await req('usuarios')).usuarios,pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado');
     const fila=(u,bt)=>`<div class="urow"><div class="n">${esc(u.nombre)}${u.admin?'<span class="tag">admin</span>':''}<small>+${esc(u.tel)}</small></div>${bt}</div>`;
     $('#ulist').innerHTML=(pend.length?'<p style="color:var(--gold);font-weight:700;margin:4px 0">Pendientes de aprobar</p>'+pend.map(u=>fila(u,`<button class="pri" data-ua="aprobar|${u.tel}">Aprobar</button><button data-ua="borrar|${u.tel}">Rechazar</button>`)).join(''):'<p style="color:var(--mut);margin:4px 0">No hay solicitudes pendientes.</p>')+
-      '<p style="font-weight:700;margin:14px 0 4px">Equipo ('+ok.length+')</p>'+ok.map(u=>fila(u,u.tel===usuario.tel?'<small>Tú</small>':`<button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('');
+      '<p style="font-weight:700;margin:14px 0 4px">Equipo ('+ok.length+')</p>'+ok.map(u=>fila(u,u.tel===usuario.tel?'<small>Tú</small>':u.fijo?'<small>Administrador principal</small>':`<button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('');
     const n=pend.length;$('.cfg summary').textContent='Horarios y opciones'+(n?` · ${n} solicitud${n>1?'es':''} pendiente${n>1?'s':''}`:'');if(n)$('.cfg').open=true}
   catch(e){}}
 $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b)return;const[accion,tel]=b.dataset.ua.split('|');

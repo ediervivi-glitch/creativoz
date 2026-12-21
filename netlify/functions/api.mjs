@@ -1,8 +1,7 @@
 // CreatiVoz · Proyección y sonido: cuentas del equipo y apuntes, guardados en Netlify Blobs
-import { getStore } from "@netlify/blobs";
 import crypto from "node:crypto";
+import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN } from "../lib/comun.mjs";
 
-const store = () => getStore({ name: "creativoz", consistency: "strong" });
 const vacio = () => ({ horas: { "0": "11:00", "2": "20:00", "4": "20:00", "6": "19:00" }, disp: {}, tel: {} });
 const igual = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 const json = (o, status = 200) =>
@@ -16,21 +15,6 @@ function movil(t) {
   return d.length >= 8 && d.length <= 15 ? d : "";
 }
 const limpiaNombre = (n) => String(n || "").trim().replace(/\s+/g, " ").slice(0, 60);
-
-// Lee y escribe una clave con reintento si otra persona guardó a la vez
-async function modificar(clave, inicial, fn) {
-  const s = store();
-  for (let i = 0; i < 6; i++) {
-    const act = await s.getWithMetadata(clave, { type: "json" });
-    const datos = (act && act.data) || inicial();
-    const res = await fn(datos);
-    if (res && res.noGuardar) return res;
-    const opts = act && act.etag ? { onlyIfMatch: act.etag } : { onlyIfNew: true };
-    const r = await s.setJSON(clave, datos, opts);
-    if (!r || r.modified !== false) return res;
-  }
-  throw new Error("ocupado");
-}
 
 async function secreto() {
   const s = store(); let k = await s.get("secreto", { type: "text" });
@@ -50,9 +34,11 @@ async function usuarioDe(req) {
   if (firma.length !== esperada.length || !crypto.timingSafeEqual(Buffer.from(firma), Buffer.from(esperada))) return null;
   const us = (await store().get("usuarios", { type: "json" })) || {};
   const u = us[tel];
+  if (u && ADMINS.includes(tel)) u.estado = "aprobado";
   return u && u.estado === "aprobado" ? u : null;
 }
-const publico = (u) => ({ nombre: u.nombre, tel: u.tel, admin: !!u.admin, estado: u.estado, creado: u.creado });
+const publico = (u) => ({ nombre: u.nombre, tel: u.tel, admin: esAdmin(u), fijo: ADMINS.includes(u.tel), estado: u.estado, creado: u.creado });
+const avisar = async (...a) => { try { await notificar(...a); } catch (e) {} };
 
 function arreglar(s) { s.horas = s.horas || {}; s.disp = s.disp || {}; s.tel = s.tel || {}; return s; }
 function aplicar(s, ops) {
@@ -77,7 +63,7 @@ export default async (req) => {
   if (req.method === "POST") { try { body = JSON.parse(await req.text()); } catch { return fallo("Datos no válidos"); } }
 
   try {
-    // Registro: la primera persona que se registra es la administradora y entra directamente
+    // Registro: queda pendiente hasta que un administrador lo apruebe (los administradores fijos entran directamente)
     if (ruta === "registro" && req.method === "POST") {
       const nombre = limpiaNombre(body.nombre), tel = movil(body.tel), clave = String(body.clave || "");
       if (nombre.length < 2) return fallo("Escribe tu nombre.");
@@ -86,19 +72,20 @@ export default async (req) => {
       const sal = crypto.randomBytes(16).toString("hex"), hash = hashClave(clave, sal);
       const res = await modificar("usuarios", () => ({}), (us) => {
         if (us[tel]) return { noGuardar: true, error: "Ese móvil ya está registrado." };
-        const primero = !Object.keys(us).length;
-        us[tel] = { nombre, tel, sal, hash, estado: primero ? "aprobado" : "pendiente", admin: primero, creado: Date.now() };
-        return { primero };
+        const fijo = ADMINS.includes(tel);
+        us[tel] = { nombre, tel, sal, hash, estado: fijo ? "aprobado" : "pendiente", creado: Date.now() };
+        return { fijo };
       });
       if (res.error) return fallo(res.error, 409);
-      if (res.primero) return json({ ok: true, token: await firmar(tel), usuario: publico({ nombre, tel, admin: true, estado: "aprobado" }) });
+      if (res.fijo) return json({ ok: true, token: await firmar(tel), usuario: publico({ nombre, tel, estado: "aprobado" }) });
+      await avisar(await telsAdmins(), { title: "Nueva solicitud en CreatiVoz", body: `${nombre} quiere unirse al equipo. Toca para aprobarle.`, url: "/?usuarios", tag: "registro" });
       return json({ ok: true, pendiente: true });
     }
 
     if (ruta === "entrar" && req.method === "POST") {
       const tel = movil(body.tel), us = (await store().get("usuarios", { type: "json" })) || {}, u = us[tel];
       if (!u || hashClave(body.clave || "", u.sal) !== u.hash) return fallo("Móvil o contraseña incorrectos.", 401);
-      if (u.estado !== "aprobado") return fallo("Tu cuenta está pendiente de aprobación por el administrador.", 403);
+      if (u.estado !== "aprobado" && !ADMINS.includes(tel)) return fallo("Tu cuenta está pendiente de aprobación por el administrador.", 403);
       return json({ ok: true, token: await firmar(tel), usuario: publico(u) });
     }
 
@@ -108,14 +95,45 @@ export default async (req) => {
 
     if (ruta === "yo") return json({ ok: true, usuario: publico(yo) });
 
+    if (ruta === "push-clave") return json({ ok: true, clave: (await vapid()).publicKey });
+    if (ruta === "suscribir" && req.method === "POST") {
+      const sub = body.sub;
+      if (!sub || typeof sub.endpoint !== "string" || !/^https:\/\//.test(sub.endpoint) || !sub.keys) return fallo("Suscripción no válida.");
+      const limpia = { endpoint: sub.endpoint, keys: { p256dh: String(sub.keys.p256dh || ""), auth: String(sub.keys.auth || "") } };
+      await modificar("subs", () => ({}), (s) => {
+        for (const t of Object.keys(s)) { s[t] = s[t].filter((x) => x.endpoint !== limpia.endpoint); if (!s[t].length) delete s[t]; }
+        s[yo.tel] = [...(s[yo.tel] || []), limpia].slice(-5);
+      });
+      return json({ ok: true });
+    }
+    if (ruta === "desuscribir" && req.method === "POST") {
+      const ep = String((body.sub && body.sub.endpoint) || "");
+      await modificar("subs", () => ({}), (s) => { for (const t of Object.keys(s)) { s[t] = s[t].filter((x) => x.endpoint !== ep); if (!s[t].length) delete s[t]; } });
+      return json({ ok: true });
+    }
+    if (ruta === "prueba" && req.method === "POST") {
+      const n = await notificar([yo.tel], { title: "🔔 Avisos activados", body: "Así te llegarán los avisos de CreatiVoz.", url: "/", tag: "prueba" });
+      return json({ ok: true, enviadas: n });
+    }
+
     if (ruta === "estado") {
       if (req.method === "GET") return json({ ok: true, state: arreglar((await store().get("estado", { type: "json" })) || vacio()) });
       const s = await modificar("estado", vacio, (s) => { arreglar(s); aplicar(s, body.ops); limpiar(s); return s; });
+      const hoy = new Date().toISOString().slice(0, 10);
+      const cambios = (Array.isArray(body.ops) ? body.ops : []).filter((o) => (o.t === "add" || o.t === "rem") && RN[o.r] && o.k >= hoy).slice(0, 5);
+      if (cambios.length) {
+        const destino = (await telsAdmins()).filter((t) => t !== yo.tel);
+        for (const o of cambios) {
+          await avisar(destino, o.t === "add"
+            ? { title: "✅ Nuevo apunte", body: `${o.n} se ha apuntado a ${RN[o.r]} el ${cuando(o.k, s.horas)}.`, url: "/", tag: "apunte-" + o.k + o.r }
+            : { title: "❌ Baja", body: `${o.n} ya no puede estar en ${RN[o.r]} el ${cuando(o.k, s.horas)}.`, url: "/", tag: "apunte-" + o.k + o.r });
+        }
+      }
       return json({ ok: true, state: s });
     }
 
     if (ruta === "usuarios") {
-      if (!yo.admin) return fallo("Solo el administrador puede hacer esto.", 403);
+      if (!esAdmin(yo)) return fallo("Solo el administrador puede hacer esto.", 403);
       if (req.method === "GET") {
         const us = (await store().get("usuarios", { type: "json" })) || {};
         return json({ ok: true, usuarios: Object.values(us).map(publico).sort((a, b) => b.creado - a.creado) });
@@ -124,13 +142,15 @@ export default async (req) => {
       const res = await modificar("usuarios", () => ({}), (us) => {
         const u = us[tel]; if (!u) return { noGuardar: true, error: "No existe ese usuario." };
         if (tel === yo.tel) return { noGuardar: true, error: "No puedes cambiar tu propia cuenta." };
+        if (ADMINS.includes(tel) && acc !== "aprobar") return { noGuardar: true, error: "Esta cuenta es administradora fija." };
         if (acc === "aprobar") u.estado = "aprobado";
         else if (acc === "borrar") delete us[tel];
-        else if (acc === "admin") u.admin = !u.admin;
+        else if (acc === "admin") { if (u.adminPor) delete u.adminPor; else u.adminPor = yo.tel; delete u.admin; }
         else return { noGuardar: true, error: "Acción no válida." };
         return {};
       });
       if (res.error) return fallo(res.error);
+      if (acc === "aprobar") await avisar([tel], { title: "¡Bienvenido a CreatiVoz!", body: "Tu cuenta ha sido aprobada. Ya puedes apuntarte a los cultos.", url: "/", tag: "aprobado" });
       return json({ ok: true });
     }
     return fallo("No encontrado", 404);
