@@ -1,5 +1,5 @@
 // CreatiVoz: permite instalar la app y abrirla sin conexión. Siempre intenta la versión más nueva.
-const CACHE = 'creativoz-v2';
+const CACHE = 'creativoz-v3';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/logo.jpg', '/icon-192.png'])).then(() => self.skipWaiting()));
 });
@@ -20,7 +20,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || 'CreatiVoz', {
-    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag, renotify: !!d.tag,
+    body: d.body || '', icon: '/icon-192.png', badge: '/badge-96.png', vibrate: [120, 60, 120], tag: d.tag, renotify: !!d.tag,
     data: { url: d.url || '/' }
   }));
 });

@@ -138,6 +138,14 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .urow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0}
 .urow .n{flex:1 1 160px}.urow small{color:var(--mut);display:block}
 .urow button{min-height:38px;font-size:14px;padding:0 12px}
+.ubar #campana{position:relative;font-size:18px;width:44px;padding:0}
+#cnum{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:99px;background:var(--no);color:#111;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+#cnum[hidden]{display:none}
+#nov .sheet{max-height:88vh;overflow:auto}
+.nmsg{border-radius:12px;padding:10px 12px;background:var(--card);margin:6px 0 10px;color:var(--ink)!important}.nmsg.on{border:1px solid var(--ok)}
+#nest button{width:100%;margin-bottom:10px}
+.nit{border-top:1px solid var(--line);padding:10px 0}.nit div{color:var(--mut);font-size:15px}.nit small{color:var(--mut);font-size:12px}
+.nit.nuevo b::before{content:"● ";color:var(--gold)}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -200,6 +208,10 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <div class="wmsg" id="wmsg"></div>
   <a class="wgo" id="wgo" target="_blank" rel="noopener">Enviar por WhatsApp</a>
   <button type="button" class="wcl" id="wcl">Cancelar</button>
+</div></div>
+<div class="ov" id="nov" role="dialog" aria-modal="true" aria-labelledby="ntit"><div class="sheet">
+  <h2 id="ntit">🔔 Avisos</h2><div id="nest"></div><div id="nlist"></div>
+  <div class="btns"><button type="button" id="ncl">Cerrar</button></div>
 </div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><a id="twa" target="_blank" rel="noopener">WhatsApp</a><button id="tundo">Deshacer</button></div>
 </div>
@@ -391,6 +403,7 @@ $('#form').addEventListener('submit',e=>{e.preventDefault();const n=norm($('#fna
   const[k,r]=adding;const f=foto();change(()=>{state.ejemplo=false;if(t)state.tel[lc(n)]=t;add(k,r,n)});closeF();
   aviso(n,k,r,false,f)});
 $('#fcan').addEventListener('click',closeF);
+$('#ncl').addEventListener('click',()=>$('#nov').classList.remove('on'));$('#nov').addEventListener('click',e=>{if(e.target.id==='nov')$('#nov').classList.remove('on')});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeF()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeF()});
 $('#prev').addEventListener('click',()=>{if(week>0){week--;renderList()}});
@@ -428,10 +441,10 @@ $('#tEntrar').addEventListener('click',()=>tab(false));$('#tReg').addEventListen
 function salir(caducada){if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
   state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
 async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();
-  $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="avisos" hidden>🔔 Activar avisos</button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;
+  $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="campana" aria-label="Avisos">🔔<span id="cnum" hidden></span></button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;
   if($('#verus'))$('#verus').addEventListener('click',()=>{$('.cfg').open=true;$('#adm').scrollIntoView({behavior:'smooth'})});
-  $('#salir').addEventListener('click',()=>salir(false));$('#avisos').addEventListener('click',()=>activarAvisos(true));
-  activarAvisos(false);
+  $('#salir').addEventListener('click',()=>salir(false));$('#campana').addEventListener('click',abrirAvisos);
+  activarAvisos(false);cargarBuzon(true);
   if(usuario.admin){$('#adm').hidden=false;cargarUsuarios();if(/[?&]usuarios/.test(location.search)){$('.cfg').open=true;setTimeout(()=>$('#adm').scrollIntoView({behavior:'smooth'}),300)}}
   await cargar()}
 $('#fEntrar').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'Entrando…',true);
@@ -443,16 +456,40 @@ $('#fReg').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'
   catch(x){verAuth(true,x.message)}});
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
-async function activarAvisos(pedir){const bt=$('#avisos');if(!bt)return;
-  if(!pushOK()){bt.hidden=true;return}
-  if(Notification.permission==='denied'){bt.hidden=!pedir;if(pedir)toast('Los avisos están bloqueados. Actívalos en los ajustes del navegador para esta web.');return}
-  if(Notification.permission!=='granted'&&!pedir){bt.hidden=false;return}
-  try{if(pedir&&(await Notification.requestPermission())!=='granted'){bt.hidden=false;return}
+function plat(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+  sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,inapp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/.test(ua);return{ios,sa,inapp}}
+let pushSub=false,avisos=[];const LSV='cv-visto';
+function estadoPush(){const p=plat();
+  if(p.inapp)return{c:'inapp',m:'Estás dentro de otra app (WhatsApp, Instagram…). Abre creativoz.netlify.app en Chrome o Safari para activar las notificaciones.'};
+  if(p.ios&&!p.sa)return{c:'ios',m:'En iPhone o iPad: toca Compartir (□↑) → «Añadir a pantalla de inicio» y abre la app desde ese icono. Ahí podrás activar las notificaciones (iOS 16.4 o posterior).'};
+  if(!pushOK())return{c:'no',m:'Este navegador no admite notificaciones. Usa Chrome, Edge, Firefox o Safari actualizados. Mientras, los avisos te aparecen aquí, dentro de la app.'};
+  if(Notification.permission==='denied')return{c:'denied',m:'Las notificaciones están bloqueadas. Ve a los ajustes del navegador → Notificaciones y permite creativoz.netlify.app. Mientras, los avisos te aparecen aquí.'};
+  if(Notification.permission==='granted'&&pushSub)return{c:'on',m:'✅ Notificaciones activadas en este dispositivo.'};
+  return{c:'off',m:'Activa las notificaciones para recibir los avisos aunque la app esté cerrada.'}}
+async function activarAvisos(pedir){
+  if(!pushOK()||plat().inapp||(plat().ios&&!plat().sa)){renderNov();return}
+  if(Notification.permission!=='granted'&&!pedir){renderNov();marcaCampana();return}
+  try{if(pedir&&(await Notification.requestPermission())!=='granted'){renderNov();marcaCampana();return}
     const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
     if(!sub){const k=(await req('push-clave')).clave;sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(k)})}
-    await req('suscribir',{sub:sub.toJSON()});bt.hidden=true;
-    if(pedir){await req('prueba',{});toast('¡Avisos activados! Te llegará una notificación de prueba.')}}
-  catch(e){bt.hidden=false;if(pedir)toast('No se pudieron activar los avisos en este dispositivo.')}}
+    await req('suscribir',{sub:sub.toJSON()});pushSub=true;
+    if(pedir){await req('prueba',{});toast('¡Notificaciones activadas! Te llegará una de prueba.')}}
+  catch(e){pushSub=false;if(pedir)toast('No se pudieron activar en este dispositivo. Los avisos seguirán apareciendo dentro de la app.')}
+  renderNov();marcaCampana()}
+function fh(t){const d=new Date(t),hoy=new Date();return (d.toDateString()===hoy.toDateString()?'Hoy':d.toLocaleDateString('es-ES',{day:'numeric',month:'short'}))+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+function renderNov(){if(!$('#nov'))return;const e=estadoPush(),visto=+getK(LSV)||0;
+  $('#nest').innerHTML=`<p class="nmsg ${e.c}">${esc(e.m)}</p>`+(e.c==='off'?'<button class="pri" id="nact">🔔 Activar notificaciones</button>':e.c==='on'?'<button id="nprueba">Enviar una prueba</button>':'');
+  if($('#nact'))$('#nact').onclick=()=>activarAvisos(true);
+  if($('#nprueba'))$('#nprueba').onclick=async()=>{try{await req('prueba',{});toast('Prueba enviada.')}catch(x){toast('No se pudo enviar.')}};
+  $('#nlist').innerHTML=avisos.length?avisos.map(a=>`<div class="nit${a.t>visto?' nuevo':''}"><b>${esc(a.title)}</b><div>${esc(a.body)}</div><small>${fh(a.t)}</small></div>`).join(''):'<p style="color:var(--mut)">Todavía no tienes avisos.</p>'}
+function marcaCampana(){const c=$('#cnum');if(!c)return;const visto=+getK(LSV)||0,n=avisos.filter(a=>a.t>visto).length,e=estadoPush().c;
+  c.hidden=!(n||e==='off');c.textContent=n?(n>9?'9+':n):'!'}
+function abrirAvisos(){renderNov();$('#nov').classList.add('on');setK(LSV,String(Date.now()));setTimeout(marcaCampana,50)}
+let ultimoAviso=0;
+async function cargarBuzon(inicio){if(!usuario)return;try{const l=(await req('buzon')).avisos||[];const prev=ultimoAviso;avisos=l;ultimoAviso=l.length?l[0].t:0;
+  if(!inicio&&prev&&ultimoAviso>prev){const nuevos=l.filter(a=>a.t>prev);toast(nuevos[0].title+': '+nuevos[0].body);
+    if(!pushSub&&'Notification' in window&&Notification.permission==='granted'){try{const reg=await navigator.serviceWorker.ready;nuevos.slice(0,3).forEach(a=>reg.showNotification(a.title,{body:a.body,icon:'/icon-192.png',badge:'/badge-96.png'}))}catch(e){}}}
+  marcaCampana();if($('#nov').classList.contains('on'))renderNov()}catch(e){}}
 async function quitarAvisos(tk){try{if(!pushOK())return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/desuscribir',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8',Authorization:'Bearer '+tk},body:JSON.stringify({sub:sub.toJSON()})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}}
 async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
   try{const us=(await req('usuarios')).usuarios,pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado');
@@ -473,8 +510,8 @@ async function cargar(){
   if(!token){verAuth(true);return}
   try{const j=await req('yo');await entrar({token,usuario:j.usuario})}
   catch(e){if(e.message!=='sesion')verAuth(true,'Sin conexión. Inténtalo de nuevo.')}
-  setInterval(()=>{if(usuario){pull();if(usuario.admin)cargarUsuarios()}},30000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario)pull()});
+  setInterval(()=>{if(usuario){pull();cargarBuzon();if(usuario.admin)cargarUsuarios()}},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario){pull();cargarBuzon()}});
 })();
 }</script>
 </body></html>

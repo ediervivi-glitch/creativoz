@@ -95,6 +95,7 @@ export default async (req) => {
 
     if (ruta === "yo") return json({ ok: true, usuario: publico(yo) });
 
+    if (ruta === "buzon") return json({ ok: true, avisos: ((await store().get("buzon", { type: "json" })) || {})[yo.tel] || [] });
     if (ruta === "push-clave") return json({ ok: true, clave: (await vapid()).publicKey });
     if (ruta === "suscribir" && req.method === "POST") {
       const sub = body.sub;
@@ -112,7 +113,7 @@ export default async (req) => {
       return json({ ok: true });
     }
     if (ruta === "prueba" && req.method === "POST") {
-      const n = await notificar([yo.tel], { title: "🔔 Avisos activados", body: "Así te llegarán los avisos de CreatiVoz.", url: "/", tag: "prueba" });
+      const n = await notificar([yo.tel], { title: "🔔 Notificaciones activadas", body: "Así te llegarán los avisos de CreatiVoz en este dispositivo.", url: "/", tag: "prueba", soloPush: true });
       return json({ ok: true, enviadas: n });
     }
 
