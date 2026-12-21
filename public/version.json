@@ -1,7 +1,6 @@
 {
-  "v": "1.4",
+  "v": "1.5",
   "notas": [
-    "Los avisos de actualización desaparecen solos a los 2 minutos",
-    "Los nombres del equipo ahora están al final de la app"
+    "Aviso a las 9:00 y a las 17:00 si el día del culto falta gente en proyección o sonido"
   ]
 }
