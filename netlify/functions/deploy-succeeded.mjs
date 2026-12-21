@@ -13,7 +13,7 @@ export default async () => {
     const n = await notificar(await telsTodos(), {
       title: `✨ Nueva actualización de CreatiVoz (v${v.v})`,
       body: notas ? `Novedades: ${notas}` : "Abre la app para ver las novedades.",
-      url: "/", tag: "actualizacion",
+      url: "/", tag: "actualizacion", caduca: 120,
     });
     return new Response("avisos enviados: " + n);
   } catch (e) {

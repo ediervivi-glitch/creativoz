@@ -1,5 +1,5 @@
 // CreatiVoz: permite instalar la app y abrirla sin conexión. Siempre intenta la versión más nueva.
-const CACHE = 'creativoz-v5';
+const CACHE = 'creativoz-v6';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/logo.jpg', '/icon-192.png'])).then(() => self.skipWaiting()));
 });
@@ -19,10 +19,14 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'CreatiVoz', {
+  const mostrar = self.registration.showNotification(d.title || 'CreatiVoz', {
     body: d.body || '', icon: '/icon-192.png', badge: '/badge-96.png', vibrate: [120, 60, 120], tag: d.tag, renotify: !!d.tag,
     data: { url: d.url || '/' }
-  }));
+  });
+  // Los avisos que caducan (como las actualizaciones) se quitan solos del móvil
+  const quitar = d.caduca && d.tag ? mostrar.then(() => new Promise(r => setTimeout(r, d.caduca * 1000)))
+    .then(() => self.registration.getNotifications({ tag: d.tag })).then(ns => ns.forEach(n => n.close())) : mostrar;
+  e.waitUntil(quitar);
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

@@ -100,7 +100,7 @@ export default async (req) => {
       const nombres = Object.values(us).filter((u) => u.estado === "aprobado" || ADMINS.includes(u.tel)).map((u) => u.nombre).sort((a, b) => a.localeCompare(b, "es"));
       return json({ ok: true, nombres });
     }
-    if (ruta === "buzon") return json({ ok: true, avisos: ((await store().get("buzon", { type: "json" })) || {})[yo.tel] || [] });
+    if (ruta === "buzon") return json({ ok: true, avisos: (((await store().get("buzon", { type: "json" })) || {})[yo.tel] || []).filter((a) => (a.caduca || (/^✨ Nueva actualización/.test(a.title) ? a.t + 120000 : Infinity)) > Date.now()) });
     if (ruta === "push-clave") return json({ ok: true, clave: (await vapid()).publicKey });
     if (ruta === "suscribir" && req.method === "POST") {
       const sub = body.sub;

@@ -149,8 +149,8 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .upd{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:95;width:min(520px,94vw);background:#1b1b19;border:2px solid var(--gold);border-radius:16px;padding:12px 12px 12px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 .upd[hidden]{display:none}.upd>div{flex:1}.upd b{color:var(--gold)}#updn{font-size:14px;color:var(--mut)}
 #updx{width:40px;padding:0;font-size:20px;background:transparent;border:0}
-.equipo{margin:6px 0 14px}.equipo h4{margin:0 0 4px;font-size:13px;color:var(--gold);font-weight:700;font-family:inherit}
-.equipo p{margin:0;font-size:13px;line-height:1.6;color:var(--mut)}
+.equipo{margin:0 auto 12px;max-width:640px}.equipo span{font-size:11px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.equipo p{margin:2px 0 0;font-size:12px;line-height:1.5;color:var(--mut)}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -192,13 +192,12 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <button class="more" id="hoyw">Volver a esta semana</button>
   <details class="cfg"><summary>Horarios y opciones</summary>
     <div class="hrs" id="hrs"></div>
-    <div class="equipo" id="equipo" hidden><h4 id="eqt">Equipo registrado</h4><p id="eqn"></p></div>
     <div class="adm" id="adm" hidden><h3>Usuarios</h3><div id="ulist"></div></div>
     <div class="tools"><button id="copy">Compartir resumen</button><button id="instalar" hidden>📲 Instalar app</button></div>
   </details>
   <div class="status" id="status"></div>
 </main>
-<footer class="pie">Creada por <b>edi83</b> · Versión <span id="ver">1.3</span></footer>
+<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.4</span></footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
@@ -494,11 +493,11 @@ function marcaCampana(){const c=$('#cnum');if(!c)return;const visto=+getK(LSV)||
 function abrirAvisos(){renderNov();$('#nov').classList.add('on');setK(LSV,String(Date.now()));setTimeout(marcaCampana,50)}
 async function cargarEquipo(){if(!usuario)return;try{const n=(await req('equipo')).nombres||[];$('#eqt').textContent='Equipo registrado ('+n.length+')';$('#eqn').textContent=n.join(' · ');$('#equipo').hidden=!n.length}catch(e){}}
 let ultimoAviso=0;
-const APP_VER='1.3',LSVER='cv-version';
-function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false}
+const APP_VER='1.4',LSVER='cv-version';
+let updT;function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false;clearTimeout(updT);updT=setTimeout(()=>{$('#upd').hidden=true},120000)}
 $('#updx').addEventListener('click',()=>{$('#upd').hidden=true});
 async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'}),j=await r.json();
-  if(j.v&&j.v!==APP_VER)verUpd('🎉 Nueva actualización disponible (v'+esc(j.v)+')',(j.notas||[]).map(esc).join(' · '),'Actualizar',async()=>{
+  if(j.v&&j.v!==APP_VER&&getK('cv-upd-visto')!==j.v&&(setK('cv-upd-visto',j.v),1))verUpd('🎉 Nueva actualización disponible (v'+esc(j.v)+')',(j.notas||[]).map(esc).join(' · '),'Actualizar',async()=>{
     $('#updb').textContent='Actualizando…';try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}
     try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()});
   else{const vista=getK(LSVER);if(vista&&vista!==APP_VER&&usuario)verUpd('✨ Actualizada a la versión '+APP_VER,(j.notas||[]).map(n=>'• '+esc(n)).join('<br>'),'¡Entendido!',()=>{$('#upd').hidden=true});setK(LSVER,APP_VER)}}

@@ -1,6 +1,7 @@
 {
-  "v": "1.3",
+  "v": "1.4",
   "notas": [
-    "En «Horarios y opciones» ya puedes ver los nombres de todo el equipo registrado"
+    "Los avisos de actualización desaparecen solos a los 2 minutos",
+    "Los nombres del equipo ahora están al final de la app"
   ]
 }
