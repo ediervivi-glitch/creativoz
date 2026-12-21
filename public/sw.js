@@ -1,5 +1,5 @@
 // CreatiVoz: permite instalar la app y abrirla sin conexión. Siempre intenta la versión más nueva.
-const CACHE = 'creativoz-v4';
+const CACHE = 'creativoz-v5';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/logo.jpg', '/icon-192.png'])).then(() => self.skipWaiting()));
 });

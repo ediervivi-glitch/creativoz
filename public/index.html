@@ -149,6 +149,8 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .upd{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:95;width:min(520px,94vw);background:#1b1b19;border:2px solid var(--gold);border-radius:16px;padding:12px 12px 12px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 .upd[hidden]{display:none}.upd>div{flex:1}.upd b{color:var(--gold)}#updn{font-size:14px;color:var(--mut)}
 #updx{width:40px;padding:0;font-size:20px;background:transparent;border:0}
+.equipo{margin:6px 0 14px}.equipo h4{margin:0 0 4px;font-size:13px;color:var(--gold);font-weight:700;font-family:inherit}
+.equipo p{margin:0;font-size:13px;line-height:1.6;color:var(--mut)}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -190,12 +192,13 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <button class="more" id="hoyw">Volver a esta semana</button>
   <details class="cfg"><summary>Horarios y opciones</summary>
     <div class="hrs" id="hrs"></div>
+    <div class="equipo" id="equipo" hidden><h4 id="eqt">Equipo registrado</h4><p id="eqn"></p></div>
     <div class="adm" id="adm" hidden><h3>Usuarios</h3><div id="ulist"></div></div>
     <div class="tools"><button id="copy">Compartir resumen</button><button id="instalar" hidden>📲 Instalar app</button></div>
   </details>
   <div class="status" id="status"></div>
 </main>
-<footer class="pie">Creada por <b>edi83</b> · Versión <span id="ver">1.2</span></footer>
+<footer class="pie">Creada por <b>edi83</b> · Versión <span id="ver">1.3</span></footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
@@ -442,13 +445,13 @@ function ponUsuario(){if(!usuario)return;me=usuario.nombre;myTel=usuario.tel;$('
 function verAuth(on,msg,ok){$('#auth').classList.toggle('on',on);$('#amsg').textContent=msg||'';$('#amsg').classList.toggle('ok',!!ok)}
 function tab(reg){$('#fEntrar').hidden=reg;$('#fReg').hidden=!reg;$('#tEntrar').classList.toggle('on',!reg);$('#tReg').classList.toggle('on',reg);$('#amsg').textContent=''}
 $('#tEntrar').addEventListener('click',()=>tab(false));$('#tReg').addEventListener('click',()=>tab(true));
-function salir(caducada){if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
+function salir(caducada){if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;$('#equipo').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
   state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
 async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();
   $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="campana" aria-label="Avisos">🔔<span id="cnum" hidden></span></button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;
   if($('#verus'))$('#verus').addEventListener('click',()=>{$('.cfg').open=true;$('#adm').scrollIntoView({behavior:'smooth'})});
   $('#salir').addEventListener('click',()=>salir(false));$('#campana').addEventListener('click',abrirAvisos);
-  activarAvisos(false);cargarBuzon(true);comprobarVersion();
+  activarAvisos(false);cargarBuzon(true);comprobarVersion();cargarEquipo();
   if(usuario.admin){$('#adm').hidden=false;cargarUsuarios();if(/[?&]usuarios/.test(location.search)){$('.cfg').open=true;setTimeout(()=>$('#adm').scrollIntoView({behavior:'smooth'}),300)}}
   await cargar()}
 $('#fEntrar').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'Entrando…',true);
@@ -489,8 +492,9 @@ function renderNov(){if(!$('#nov'))return;const e=estadoPush(),visto=+getK(LSV)|
 function marcaCampana(){const c=$('#cnum');if(!c)return;const visto=+getK(LSV)||0,n=avisos.filter(a=>a.t>visto).length,e=estadoPush().c;
   c.hidden=!(n||e==='off');c.textContent=n?(n>9?'9+':n):'!'}
 function abrirAvisos(){renderNov();$('#nov').classList.add('on');setK(LSV,String(Date.now()));setTimeout(marcaCampana,50)}
+async function cargarEquipo(){if(!usuario)return;try{const n=(await req('equipo')).nombres||[];$('#eqt').textContent='Equipo registrado ('+n.length+')';$('#eqn').textContent=n.join(' · ');$('#equipo').hidden=!n.length}catch(e){}}
 let ultimoAviso=0;
-const APP_VER='1.2',LSVER='cv-version';
+const APP_VER='1.3',LSVER='cv-version';
 function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false}
 $('#updx').addEventListener('click',()=>{$('#upd').hidden=true});
 async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'}),j=await r.json();
@@ -520,7 +524,7 @@ async function cargar(){
   try{const srv=await api();base=cp(srv);state=cp(srv);renderHrs();render();status('');if(pending){pending=false;push()}}
   catch(e){if(e.message!=='sesion'){status('Sin conexión. Se reintentará.');setTimeout(cargar,20000)}}}
 setInterval(()=>{if(usuario){pull();cargarBuzon();if(usuario.admin)cargarUsuarios()}},30000);
-setInterval(()=>{if(usuario)comprobarVersion()},300000);
+setInterval(()=>{if(usuario){comprobarVersion();cargarEquipo()}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario){pull();cargarBuzon();comprobarVersion()}});
 (async()=>{
   if(!apiOK()){status('Abre la página desde su enlace de Netlify.');return}
