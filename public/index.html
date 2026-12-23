@@ -174,6 +174,14 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
     <label for="eClave">Contraseña</label><input id="eClave" type="password" autocomplete="current-password">
     <button type="submit" class="pri">Entrar</button>
   </form>
+  <button type="button" id="olvido" style="background:transparent;border:0;color:var(--gold);font-weight:600;text-decoration:underline">¿Olvidaste tu contraseña?</button>
+  <form id="fRes" hidden novalidate>
+    <p style="margin:0;color:var(--mut);font-size:15px">Pide al administrador un código para restablecer tu contraseña.</p>
+    <label for="xTel">Móvil</label><input id="xTel" type="tel" inputmode="tel" autocomplete="username" placeholder="612 345 678">
+    <label for="xCod">Código de 6 cifras</label><input id="xCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+    <label for="xClave">Contraseña nueva (mínimo 6 caracteres)</label><input id="xClave" type="password" autocomplete="new-password">
+    <button type="submit" class="pri">Cambiar contraseña y entrar</button>
+  </form>
   <form id="fReg" hidden novalidate>
     <label for="rNom">Nombre y apellido *</label><input id="rNom" autocomplete="name" required placeholder="Ej.: Ana López">
     <label for="rTel">Móvil *</label><input id="rTel" type="tel" inputmode="tel" autocomplete="username" required placeholder="612 345 678">
@@ -199,7 +207,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   </details>
   <div class="status" id="status"></div>
 </main>
-<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.8</span></footer>
+<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.9</span></footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
@@ -221,6 +229,13 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <div class="logo wlogo" role="img" aria-label="CreatiVoz Redes"></div>
   <h2 id="bvt">¡Bienvenido/a!</h2><p id="bvp"></p>
   <button type="button" class="pri" id="bvok" style="width:100%">¡Gracias!</button>
+</div></div>
+<div class="ov" id="cdv" role="dialog" aria-modal="true" aria-labelledby="cdt"><div class="sheet" style="text-align:center">
+  <h2 id="cdt">🔑 Código para restablecer</h2><p id="cdn"></p>
+  <div id="cdc" style="font-family:'Bebas Neue',Impact,sans-serif;font-size:56px;letter-spacing:8px;color:var(--gold);line-height:1.1"></div>
+  <p>Válido 24 horas y para un solo uso. Envíaselo a la persona:</p>
+  <a class="wgo" id="cdw" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+  <button type="button" class="wcl" id="cdx">Cerrar</button>
 </div></div>
 <div class="ov" id="nov" role="dialog" aria-modal="true" aria-labelledby="ntit"><div class="sheet">
   <h2 id="ntit">🔔 Avisos</h2><div id="nest"></div><div id="nlist"></div>
@@ -416,6 +431,7 @@ $('#form').addEventListener('submit',e=>{e.preventDefault();const n=norm($('#fna
   const[k,r]=adding;const f=foto();change(()=>{state.ejemplo=false;if(t)state.tel[lc(n)]=t;add(k,r,n)});closeF();
   aviso(n,k,r,false,f)});
 $('#fcan').addEventListener('click',closeF);
+$('#cdx').addEventListener('click',()=>$('#cdv').classList.remove('on'));
 $('#bvok').addEventListener('click',()=>$('#bv').classList.remove('on'));
 $('#ncl').addEventListener('click',()=>$('#nov').classList.remove('on'));$('#nov').addEventListener('click',e=>{if(e.target.id==='nov')$('#nov').classList.remove('on')});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeF()});
@@ -450,7 +466,17 @@ renderHrs();render();setInterval(()=>{renderNext();renderRec();if(!hold&&!$('#ov
 const esAdm=()=>!!(usuario&&usuario.admin);
 function ponUsuario(){if(!usuario)return;me=usuario.nombre;myTel=usuario.tel;$('#yo').value=me;$('#tel').value='+'+myTel;setK(LSN,me);setK(LST,myTel)}
 function verAuth(on,msg,ok){$('#auth').classList.toggle('on',on);$('#amsg').textContent=msg||'';$('#amsg').classList.toggle('ok',!!ok)}
-function tab(reg){$('#fEntrar').hidden=reg;$('#fReg').hidden=!reg;$('#tEntrar').classList.toggle('on',!reg);$('#tReg').classList.toggle('on',reg);$('#amsg').textContent=''}
+function tab(reg,res){$('#fEntrar').hidden=reg||!!res;$('#fReg').hidden=!reg;$('#fRes').hidden=!res;$('#olvido').hidden=reg||!!res;$('#tEntrar').classList.toggle('on',!reg);$('#tReg').classList.toggle('on',reg);$('#amsg').textContent=''}
+$('#olvido').addEventListener('click',()=>{tab(false,true);$('#xTel').value=$('#eTel').value;$('#xTel').focus()});
+$('#fRes').addEventListener('submit',async e=>{e.preventDefault();
+  if(digits($('#xTel').value).length<9){verAuth(true,'Escribe tu móvil.');return}
+  if($('#xCod').value.replace(/\D/g,'').length!==6){verAuth(true,'El código tiene 6 cifras.');return}
+  if($('#xClave').value.length<6){verAuth(true,'La contraseña nueva debe tener al menos 6 caracteres.');return}
+  verAuth(true,'Comprobando…',true);
+  try{const j=await req('restablecer',{tel:$('#xTel').value,codigo:$('#xCod').value,clave:$('#xClave').value});$('#xClave').value='';$('#xCod').value='';
+    if(j.token){await entrar(j);toast('Contraseña cambiada. ¡Bienvenido de nuevo!');return}
+    tab(false);verAuth(true,'Contraseña cambiada. Podrás entrar cuando el administrador apruebe tu cuenta.',true)}
+  catch(x){verAuth(true,x.message)}});
 $('#tEntrar').addEventListener('click',()=>tab(false));$('#tReg').addEventListener('click',()=>tab(true));
 function salir(caducada){if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;$('#equipo').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
   state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
@@ -507,14 +533,14 @@ function marcaCampana(){const c=$('#cnum');if(!c)return;const visto=+getK(LSV)||
   c.hidden=!(n||e==='off');c.textContent=n?(n>9?'9+':n):'!'}
 function abrirAvisos(){renderNov();$('#nov').classList.add('on');setK(LSV,String(Date.now()));setTimeout(marcaCampana,50)}
 async function cargarEquipo(){if(!usuario)return;try{const n=(await req('equipo')).nombres||[];$('#eqt').textContent='Equipo registrado ('+n.length+')';$('#eqn').textContent=n.join(' · ');$('#equipo').hidden=!n.length}catch(e){}}
-async function limpiarNotis(){try{const reg=await navigator.serviceWorker.ready,ns=await reg.getNotifications(),hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
+async function limpiarNotis(){try{const reg=await navigator.serviceWorker.getRegistration();if(!reg)return;const ns=await reg.getNotifications(),hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
   ns.forEach(n=>{const c=n.data&&n.data.caducaEn,m=/^(?:recordatorio|faltan)-(\d{4}-\d{2}-\d{2})$/.exec(n.tag||'');if((c&&c<=Date.now())||(m&&m[1]<hoy)||/Mañana tienes culto/.test(n.title)&&n.timestamp&&Date.now()-n.timestamp>30*3600e3)n.close()})}catch(e){}}
 function bienvenida(nombre,pendiente){$('#bvt').textContent='¡Bienvenido/a, '+nombre+'!';
   $('#bvp').innerHTML=pendiente?'Gracias por registrarte en <b>CreatiVoz</b>. 🙌<br><br>Tu solicitud está pendiente: en cuanto el administrador te apruebe, podrás entrar con tu móvil y tu contraseña.':
     'Gracias por registrarte en <b>CreatiVoz</b>. 🙌<br><br>Ya formas parte del equipo de proyección y sonido. Pulsa <b>«Me apunto»</b> en los cultos en los que puedas servir y activa las notificaciones en la campana 🔔.';
   $('#bv').classList.add('on');setTimeout(()=>$('#bvok').focus(),50)}
 let ultimoAviso=0;
-const APP_VER='1.8',LSVER='cv-version';
+const APP_VER='1.9',LSVER='cv-version';
 let updT;function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false;clearTimeout(updT);updT=setTimeout(()=>{$('#upd').hidden=true},120000)}
 $('#updx').addEventListener('click',()=>{$('#upd').hidden=true});
 async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'}),j=await r.json();
@@ -526,21 +552,24 @@ async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Dat
 
 async function cargarBuzon(inicio){if(!usuario)return;try{const l=(await req('buzon')).avisos||[];const prev=ultimoAviso;avisos=l;ultimoAviso=l.length?l[0].t:0;
   if(!inicio&&prev&&ultimoAviso>prev){const nuevos=l.filter(a=>a.t>prev);toast(nuevos[0].title+': '+nuevos[0].body);
-    if(!pushSub&&'Notification' in window&&Notification.permission==='granted'){try{const reg=await navigator.serviceWorker.ready;nuevos.slice(0,3).forEach(a=>reg.showNotification(a.title,{body:a.body,icon:'/icon-192.png',badge:'/badge-96.png'}))}catch(e){}}}
+    if(!pushSub&&'Notification' in window&&Notification.permission==='granted'){try{const reg=await navigator.serviceWorker.getRegistration();if(reg)nuevos.slice(0,3).forEach(a=>reg.showNotification(a.title,{body:a.body,icon:'/icon-192.png',badge:'/badge-96.png'}))}catch(e){}}}
   marcaCampana();if($('#nov').classList.contains('on'))renderNov()}catch(e){}}
 async function quitarAvisos(tk){try{if(!pushOK())return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/desuscribir',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8',Authorization:'Bearer '+tk},body:JSON.stringify({sub:sub.toJSON()})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}}
 async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
   try{const rr=await req('usuarios'),us=rr.usuarios,bl=rr.bloqueados||[],pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado');
     const fila=(u,bt)=>`<div class="urow"><div class="n">${esc(u.nombre)}${u.admin?'<span class="tag">admin</span>':''}<small>+${esc(u.tel)}${u.creado?' · registrado el '+new Date(u.creado).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):''}</small></div>${bt}</div>`;
     $('#ulist').innerHTML=(pend.length?'<p style="color:var(--gold);font-weight:700;margin:4px 0">Pendientes de aprobar</p>'+pend.map(u=>fila(u,`<button class="pri" data-ua="aprobar|${u.tel}">Aprobar</button><button data-ua="borrar|${u.tel}">Rechazar</button>`)).join(''):'<p style="color:var(--mut);margin:4px 0">No hay solicitudes pendientes.</p>')+
-      '<p style="font-weight:700;margin:14px 0 4px">Equipo ('+ok.length+')</p>'+ok.map(u=>fila(u,u.tel===usuario.tel?'<small>Tú</small>':u.fijo?'<small>Administrador principal</small>':`<button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('')+(bl.length?'<p style="font-weight:700;margin:14px 0 4px">Números bloqueados ('+bl.length+')</p>'+bl.map(x=>`<div class="urow"><div class="n">${esc(x.nombre||'')}<small>+${esc(x.tel)} · eliminado el ${new Date(x.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</small></div><button data-ua="desbloquear|${x.tel}">Desbloquear</button></div>`).join(''):'');
+      '<p style="font-weight:700;margin:14px 0 4px">Equipo ('+ok.length+')</p>'+ok.map(u=>fila(u,u.tel===usuario.tel?'<small>Tú</small>':u.fijo?'<small>Administrador principal</small>':`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button><button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('')+(bl.length?'<p style="font-weight:700;margin:14px 0 4px">Números bloqueados ('+bl.length+')</p>'+bl.map(x=>`<div class="urow"><div class="n">${esc(x.nombre||'')}<small>+${esc(x.tel)} · eliminado el ${new Date(x.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</small></div><button data-ua="desbloquear|${x.tel}">Desbloquear</button></div>`).join(''):'');
     if($('#verus'))$('#verus').textContent='👥 Usuarios ('+ok.length+')'+(pend.length?' · '+pend.length+' nuevo'+(pend.length>1?'s':''):'');
-    try{const reg=await navigator.serviceWorker.ready;(await reg.getNotifications()).forEach(x=>{if(/^Nueva solicitud/.test(x.title)&&!pend.some(u=>x.tag==='registro-'+u.tel||String(x.body).startsWith(u.nombre+' ')))x.close()})}catch(e){}
+    try{const reg=await navigator.serviceWorker.getRegistration();if(reg)(await reg.getNotifications()).forEach(x=>{if(/^Nueva solicitud/.test(x.title)&&!pend.some(u=>x.tag==='registro-'+u.tel||String(x.body).startsWith(u.nombre+' ')))x.close()})}catch(e){}
     avisos=avisos.filter(a=>!/^Nueva solicitud/.test(a.title)||pend.some(u=>a.tag==='registro-'+u.tel||String(a.body).startsWith(u.nombre+' ')));marcaCampana();if($('#nov').classList.contains('on'))renderNov();
     const n=pend.length;$('.cfg summary').textContent='Horarios y opciones'+(n?` · ${n} solicitud${n>1?'es':''} pendiente${n>1?'s':''}`:'');if(n)$('.cfg').open=true}
   catch(e){}}
 $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b)return;const[accion,tel]=b.dataset.ua.split('|');
   if(accion==='borrar'&&!confirm('¿Seguro? La cuenta se eliminará y ese número no podrá volver a registrarse (podrás desbloquearlo después).'))return;
+  if(accion==='codigo'){try{const j=await req('usuarios',{accion,tel});const nom=j.nombre.split(' ')[0];
+      const txt=`Hola ${nom}, tu código para restablecer la contraseña de CreatiVoz es: ${j.codigo}\n\nAbre ${location.origin}, pulsa «¿Olvidaste tu contraseña?» y escribe tu móvil, este código y una contraseña nueva. Caduca en 24 horas.`;
+      $('#cdn').textContent='Para '+j.nombre;$('#cdc').textContent=j.codigo;$('#cdw').href='https://wa.me/'+j.tel+'?text='+encodeURIComponent(txt);$('#cdv').classList.add('on')}catch(x){toast(x.message)}return}
   try{await req('usuarios',{accion,tel});cargarUsuarios()}catch(x){toast(x.message)}});
 async function cargar(){
   try{const srv=await api();base=cp(srv);state=cp(srv);renderHrs();render();status('');if(pending){pending=false;push()}}

@@ -1,8 +1,6 @@
 {
-  "v": "1.8",
+  "v": "1.9",
   "notas": [
-    "Solicitudes aprobadas desaparecen de los avisos",
-    "Números eliminados no pueden volver a registrarse",
-    "Avisos de actualización más sencillos"
+    "Restablecer contraseña con un código del administrador"
   ]
 }

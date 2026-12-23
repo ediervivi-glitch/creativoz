@@ -103,6 +103,23 @@ export default async (req) => {
       return json({ ok: true, token: await firmar(tel), usuario: publico(u) });
     }
 
+    // Restablecer la contraseña con el código que da un administrador
+    if (ruta === "restablecer" && req.method === "POST") {
+      const tel = movil(body.tel), codigo = String(body.codigo || "").replace(/\D/g, ""), clave = String(body.clave || "");
+      if (clave.length < 6) return fallo("La contraseña nueva debe tener al menos 6 caracteres.");
+      const res = await modificar("usuarios", () => ({}), (us) => {
+        const u = us[tel], r = u && u.reset;
+        if (!r || Date.now() > r.exp) return { noGuardar: true, error: "No hay ningún código válido para ese móvil. Pide uno nuevo al administrador." };
+        if (r.intentos >= 5) { delete u.reset; return { error: "Demasiados intentos. Pide un código nuevo al administrador." }; }
+        if (hashClave(codigo, r.sal) !== r.hash) { r.intentos = (r.intentos || 0) + 1; return { error: "Código incorrecto." }; }
+        u.sal = crypto.randomBytes(16).toString("hex"); u.hash = hashClave(clave, u.sal); delete u.reset;
+        return { u: { ...u } };
+      });
+      if (res.error) return fallo(res.error, 400);
+      if (res.u.estado !== "aprobado" && !ADMINS.includes(tel)) return json({ ok: true, pendiente: true });
+      return json({ ok: true, token: await firmar(tel), usuario: publico(res.u) });
+    }
+
     // A partir de aquí, solo personas registradas y aprobadas
     const yo = await usuarioDe(req);
     if (!yo) return fallo("Inicia sesión para continuar.", 401);
@@ -183,6 +200,11 @@ export default async (req) => {
         if (tel === yo.tel) return { noGuardar: true, error: "No puedes cambiar tu propia cuenta." };
         if (ADMINS.includes(tel) && acc !== "aprobar") return { noGuardar: true, error: "Esta cuenta es administradora fija." };
         const antes = { nombre: u.nombre, pendiente: u.estado !== "aprobado" };
+        if (acc === "codigo") {
+          const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, "0"), sal = crypto.randomBytes(16).toString("hex");
+          u.reset = { sal, hash: hashClave(codigo, sal), exp: Date.now() + 864e5, intentos: 0, por: yo.tel };
+          return { codigo, nombre: u.nombre };
+        }
         if (acc === "aprobar") { u.estado = "aprobado"; return antes; }
         else if (acc === "borrar") { delete us[tel]; return antes; }
         else if (acc === "admin") { if (u.adminPor) delete u.adminPor; else u.adminPor = yo.tel; delete u.admin; }
@@ -190,6 +212,7 @@ export default async (req) => {
         return {};
       });
       if (res.error) return fallo(res.error);
+      if (acc === "codigo") return json({ ok: true, codigo: res.codigo, nombre: res.nombre, tel });
       if (acc === "borrar") await modificar("bloqueados", () => ({}), (bl) => { bl[tel] = { nombre: res.nombre, t: Date.now(), por: yo.tel }; });
       if ((acc === "aprobar" || acc === "borrar") && res.pendiente) await retirarSolicitud(tel, res.nombre);
       if (acc === "aprobar") await avisar([tel], { title: "¡Bienvenido a CreatiVoz!", body: "Tu cuenta ha sido aprobada. Ya puedes apuntarte a los cultos.", url: "/", tag: "aprobado" });
