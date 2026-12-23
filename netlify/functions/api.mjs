@@ -114,7 +114,18 @@ export default async (req) => {
       const nombres = Object.values(us).filter((u) => u.estado === "aprobado" || ADMINS.includes(u.tel)).map((u) => u.nombre).sort((a, b) => a.localeCompare(b, "es"));
       return json({ ok: true, nombres });
     }
-    if (ruta === "buzon") return json({ ok: true, avisos: (((await store().get("buzon", { type: "json" })) || {})[yo.tel] || []).filter((a) => !avisoVencido(a)) });
+    if (ruta === "buzon") {
+      const us = (await store().get("usuarios", { type: "json" })) || {};
+      const pendientes = Object.values(us).filter((u) => u.estado !== "aprobado");
+      // Una solicitud solo se muestra mientras siga pendiente (también las antiguas sin etiqueta)
+      const sigue = (a) => {
+        if (!/^Nueva solicitud/.test(a.title)) return true;
+        const m = /^registro-(\d+)$/.exec(a.tag || "");
+        if (m) return !!us[m[1]] && us[m[1]].estado !== "aprobado";
+        return pendientes.some((u) => String(a.body).startsWith(u.nombre + " "));
+      };
+      return json({ ok: true, avisos: (((await store().get("buzon", { type: "json" })) || {})[yo.tel] || []).filter((a) => !avisoVencido(a) && sigue(a)) });
+    }
     if (ruta === "push-clave") return json({ ok: true, clave: (await vapid()).publicKey });
     if (ruta === "suscribir" && req.method === "POST") {
       const sub = body.sub;
