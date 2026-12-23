@@ -51,7 +51,7 @@ export async function notificar(tels, aviso) {
   if (aviso.caducaEn && aviso.caducaEn <= Date.now()) return 0;
   // Buzón dentro de la app: así cualquier dispositivo ve el aviso aunque no admita notificaciones
   if (!aviso.soloPush) {
-    const item = { t: Date.now(), title: aviso.title, body: aviso.body, url: aviso.url || "/" };
+    const item = { t: Date.now(), title: aviso.title, body: aviso.body, url: aviso.url || "/", tag: aviso.tag || "" };
     if (aviso.caducaEn) item.caduca = aviso.caducaEn;
     try { await modificar("buzon", () => ({}), (b) => { for (const t of tels) b[t] = [item, ...(b[t] || [])].slice(0, 30); }); } catch (e) {}
   }
@@ -99,4 +99,16 @@ export function inicioCulto(fecha, horas) {
 // Quita de los móviles las notificaciones con esas etiquetas (sin guardar nada en la campana)
 export async function cerrarEnMoviles(tels, tags) {
   return notificar(tels, { cerrar: tags, soloPush: true, caduca: 3600 });
+}
+
+export const hoyMadrid = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+// ¿Este aviso de la campana ya no vale? (avisos de un culto que ya pasó, aunque sean antiguos)
+export function avisoVencido(a, ahora = Date.now()) {
+  if (a.caduca) return a.caduca <= ahora;
+  const m = /^(?:recordatorio|faltan)-(\d{4}-\d{2}-\d{2})$/.exec(a.tag || "");
+  if (m) return m[1] < hoyMadrid();
+  if (/^✨ Nueva actualización/.test(a.title)) return a.t + 120000 <= ahora;
+  if (/Mañana tienes culto/.test(a.title)) return a.t + 30 * 3600e3 <= ahora;
+  if (/^⚠️ (Hoy hay culto|Último aviso)/.test(a.title)) return a.t + 16 * 3600e3 <= ahora;
+  return false;
 }

@@ -1,6 +1,6 @@
 // CreatiVoz · Proyección y sonido: cuentas del equipo y apuntes, guardados en Netlify Blobs
 import crypto from "node:crypto";
-import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN } from "../lib/comun.mjs";
+import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido } from "../lib/comun.mjs";
 
 const vacio = () => ({ horas: { "0": "11:00", "2": "20:00", "4": "20:00", "6": "19:00" }, disp: {}, tel: {} });
 const igual = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -100,7 +100,7 @@ export default async (req) => {
       const nombres = Object.values(us).filter((u) => u.estado === "aprobado" || ADMINS.includes(u.tel)).map((u) => u.nombre).sort((a, b) => a.localeCompare(b, "es"));
       return json({ ok: true, nombres });
     }
-    if (ruta === "buzon") return json({ ok: true, avisos: (((await store().get("buzon", { type: "json" })) || {})[yo.tel] || []).filter((a) => (a.caduca || (/^✨ Nueva actualización/.test(a.title) ? a.t + 120000 : Infinity)) > Date.now()) });
+    if (ruta === "buzon") return json({ ok: true, avisos: (((await store().get("buzon", { type: "json" })) || {})[yo.tel] || []).filter((a) => !avisoVencido(a)) });
     if (ruta === "push-clave") return json({ ok: true, clave: (await vapid()).publicKey });
     if (ruta === "suscribir" && req.method === "POST") {
       const sub = body.sub;

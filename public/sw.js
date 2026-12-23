@@ -1,5 +1,5 @@
 // CreatiVoz: permite instalar la app y abrirla sin conexión. Siempre intenta la versión más nueva.
-const CACHE = 'creativoz-v8';
+const CACHE = 'creativoz-v9';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/logo.jpg', '/icon-192.png'])).then(() => self.skipWaiting()));
 });
@@ -17,13 +17,16 @@ self.addEventListener('fetch', e => {
 
 // Notificaciones de CreatiVoz
 // Quita las notificaciones caducadas (por ejemplo, el recordatorio cuando ya empezó el culto)
+const hoyMadrid = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+const deDiaPasado = t => { const m = /^(?:recordatorio|faltan)-(\d{4}-\d{2}-\d{2})$/.exec(t || ''); return !!m && m[1] < hoyMadrid(); };
 function limpiarCaducadas(tags) {
   const ahora = Date.now();
   return self.registration.getNotifications().then(ns => ns.forEach(n => {
     const c = n.data && n.data.caducaEn;
-    if ((c && c <= ahora) || (tags && tags.includes(n.tag))) n.close();
+    if ((c && c <= ahora) || deDiaPasado(n.tag) || (tags && tags.includes(n.tag))) n.close();
   }));
 }
+self.addEventListener('message', e => { if (e.data === 'limpiar') e.waitUntil(limpiarCaducadas()); });
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }

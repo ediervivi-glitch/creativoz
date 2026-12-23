@@ -492,7 +492,8 @@ function marcaCampana(){const c=$('#cnum');if(!c)return;const visto=+getK(LSV)||
   c.hidden=!(n||e==='off');c.textContent=n?(n>9?'9+':n):'!'}
 function abrirAvisos(){renderNov();$('#nov').classList.add('on');setK(LSV,String(Date.now()));setTimeout(marcaCampana,50)}
 async function cargarEquipo(){if(!usuario)return;try{const n=(await req('equipo')).nombres||[];$('#eqt').textContent='Equipo registrado ('+n.length+')';$('#eqn').textContent=n.join(' · ');$('#equipo').hidden=!n.length}catch(e){}}
-async function limpiarNotis(){try{const reg=await navigator.serviceWorker.ready,ns=await reg.getNotifications();ns.forEach(n=>{const c=n.data&&n.data.caducaEn;if(c&&c<=Date.now())n.close()})}catch(e){}}
+async function limpiarNotis(){try{const reg=await navigator.serviceWorker.ready,ns=await reg.getNotifications(),hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
+  ns.forEach(n=>{const c=n.data&&n.data.caducaEn,m=/^(?:recordatorio|faltan)-(\d{4}-\d{2}-\d{2})$/.exec(n.tag||'');if((c&&c<=Date.now())||(m&&m[1]<hoy)||/Mañana tienes culto/.test(n.title)&&n.timestamp&&Date.now()-n.timestamp>30*3600e3)n.close()})}catch(e){}}
 let ultimoAviso=0;
 const APP_VER='1.6',LSVER='cv-version';
 let updT;function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false;clearTimeout(updT);updT=setTimeout(()=>{$('#upd').hidden=true},120000)}
@@ -525,7 +526,7 @@ async function cargar(){
   catch(e){if(e.message!=='sesion'){status('Sin conexión. Se reintentará.');setTimeout(cargar,20000)}}}
 setInterval(()=>{if(usuario){pull();cargarBuzon();if(usuario.admin)cargarUsuarios()}},30000);
 setInterval(()=>{if(usuario){comprobarVersion();cargarEquipo()}},300000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario){pull();cargarBuzon();comprobarVersion()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario){pull();cargarBuzon();comprobarVersion();limpiarNotis()}});
 (async()=>{
   if(!apiOK()){status('Abre la página desde su enlace de Netlify.');return}
   if(!token){verAuth(true);return}
