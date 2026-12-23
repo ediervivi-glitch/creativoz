@@ -199,7 +199,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   </details>
   <div class="status" id="status"></div>
 </main>
-<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.7</span></footer>
+<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.8</span></footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
@@ -514,14 +514,14 @@ function bienvenida(nombre,pendiente){$('#bvt').textContent='¡Bienvenido/a, '+n
     'Gracias por registrarte en <b>CreatiVoz</b>. 🙌<br><br>Ya formas parte del equipo de proyección y sonido. Pulsa <b>«Me apunto»</b> en los cultos en los que puedas servir y activa las notificaciones en la campana 🔔.';
   $('#bv').classList.add('on');setTimeout(()=>$('#bvok').focus(),50)}
 let ultimoAviso=0;
-const APP_VER='1.7',LSVER='cv-version';
+const APP_VER='1.8',LSVER='cv-version';
 let updT;function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false;clearTimeout(updT);updT=setTimeout(()=>{$('#upd').hidden=true},120000)}
 $('#updx').addEventListener('click',()=>{$('#upd').hidden=true});
 async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'}),j=await r.json();
-  if(j.v&&j.v!==APP_VER&&getK('cv-upd-visto')!==j.v&&(setK('cv-upd-visto',j.v),1))verUpd('🎉 Nueva actualización disponible (v'+esc(j.v)+')',(j.notas||[]).map(esc).join(' · '),'Actualizar',async()=>{
+  if(j.v&&j.v!==APP_VER&&getK('cv-upd-visto')!==j.v&&(setK('cv-upd-visto',j.v),1))verUpd('Aplicación actualizada','Versión '+esc(j.v),'Actualizar',async()=>{
     $('#updb').textContent='Actualizando…';try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}
     try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.reload()});
-  else{const vista=getK(LSVER);if(vista&&vista!==APP_VER&&usuario)verUpd('✨ Actualizada a la versión '+APP_VER,(j.notas||[]).map(n=>'• '+esc(n)).join('<br>'),'¡Entendido!',()=>{$('#upd').hidden=true});setK(LSVER,APP_VER)}}
+  else{const vista=getK(LSVER);if(vista&&vista!==APP_VER&&usuario)verUpd('Aplicación actualizada','Versión '+APP_VER,'Vale',()=>{$('#upd').hidden=true});setK(LSVER,APP_VER)}}
   catch(e){}}
 
 async function cargarBuzon(inicio){if(!usuario)return;try{const l=(await req('buzon')).avisos||[];const prev=ultimoAviso;avisos=l;ultimoAviso=l.length?l[0].t:0;
@@ -530,15 +530,15 @@ async function cargarBuzon(inicio){if(!usuario)return;try{const l=(await req('bu
   marcaCampana();if($('#nov').classList.contains('on'))renderNov()}catch(e){}}
 async function quitarAvisos(tk){try{if(!pushOK())return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/desuscribir',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8',Authorization:'Bearer '+tk},body:JSON.stringify({sub:sub.toJSON()})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}}
 async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
-  try{const us=(await req('usuarios')).usuarios,pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado');
+  try{const rr=await req('usuarios'),us=rr.usuarios,bl=rr.bloqueados||[],pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado');
     const fila=(u,bt)=>`<div class="urow"><div class="n">${esc(u.nombre)}${u.admin?'<span class="tag">admin</span>':''}<small>+${esc(u.tel)}${u.creado?' · registrado el '+new Date(u.creado).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):''}</small></div>${bt}</div>`;
     $('#ulist').innerHTML=(pend.length?'<p style="color:var(--gold);font-weight:700;margin:4px 0">Pendientes de aprobar</p>'+pend.map(u=>fila(u,`<button class="pri" data-ua="aprobar|${u.tel}">Aprobar</button><button data-ua="borrar|${u.tel}">Rechazar</button>`)).join(''):'<p style="color:var(--mut);margin:4px 0">No hay solicitudes pendientes.</p>')+
-      '<p style="font-weight:700;margin:14px 0 4px">Equipo ('+ok.length+')</p>'+ok.map(u=>fila(u,u.tel===usuario.tel?'<small>Tú</small>':u.fijo?'<small>Administrador principal</small>':`<button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('');
+      '<p style="font-weight:700;margin:14px 0 4px">Equipo ('+ok.length+')</p>'+ok.map(u=>fila(u,u.tel===usuario.tel?'<small>Tú</small>':u.fijo?'<small>Administrador principal</small>':`<button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('')+(bl.length?'<p style="font-weight:700;margin:14px 0 4px">Números bloqueados ('+bl.length+')</p>'+bl.map(x=>`<div class="urow"><div class="n">${esc(x.nombre||'')}<small>+${esc(x.tel)} · eliminado el ${new Date(x.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</small></div><button data-ua="desbloquear|${x.tel}">Desbloquear</button></div>`).join(''):'');
     if($('#verus'))$('#verus').textContent='👥 Usuarios ('+ok.length+')'+(pend.length?' · '+pend.length+' nuevo'+(pend.length>1?'s':''):'');
     const n=pend.length;$('.cfg summary').textContent='Horarios y opciones'+(n?` · ${n} solicitud${n>1?'es':''} pendiente${n>1?'s':''}`:'');if(n)$('.cfg').open=true}
   catch(e){}}
 $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b)return;const[accion,tel]=b.dataset.ua.split('|');
-  if(accion==='borrar'&&!confirm('¿Seguro que quieres quitar esta cuenta?'))return;
+  if(accion==='borrar'&&!confirm('¿Seguro? La cuenta se eliminará y ese número no podrá volver a registrarse (podrás desbloquearlo después).'))return;
   try{await req('usuarios',{accion,tel});cargarUsuarios()}catch(x){toast(x.message)}});
 async function cargar(){
   try{const srv=await api();base=cp(srv);state=cp(srv);renderHrs();render();status('');if(pending){pending=false;push()}}

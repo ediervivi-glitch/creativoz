@@ -1,7 +1,8 @@
 {
-  "v": "1.7",
+  "v": "1.8",
   "notas": [
-    "Mensaje de bienvenida al registrarse",
-    "Nombre, apellido y móvil obligatorios en el registro"
+    "Solicitudes aprobadas desaparecen de los avisos",
+    "Números eliminados no pueden volver a registrarse",
+    "Avisos de actualización más sencillos"
   ]
 }

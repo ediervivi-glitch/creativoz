@@ -1,6 +1,6 @@
 // CreatiVoz · Proyección y sonido: cuentas del equipo y apuntes, guardados en Netlify Blobs
 import crypto from "node:crypto";
-import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido } from "../lib/comun.mjs";
+import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido, cerrarEnMoviles } from "../lib/comun.mjs";
 
 const vacio = () => ({ horas: { "0": "11:00", "2": "20:00", "4": "20:00", "6": "19:00" }, disp: {}, tel: {} });
 const igual = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -39,6 +39,18 @@ async function usuarioDe(req) {
 }
 const publico = (u) => ({ nombre: u.nombre, tel: u.tel, admin: esAdmin(u), fijo: ADMINS.includes(u.tel), estado: u.estado, creado: u.creado });
 const avisar = async (...a) => { try { await notificar(...a); } catch (e) {} };
+// Cuando se aprueba o rechaza una solicitud, su aviso desaparece de la campana y de los móviles de los administradores
+async function retirarSolicitud(tel, nombre) {
+  try {
+    const admins = await telsAdmins(), ahora = Date.now();
+    await modificar("buzon", () => ({}), (b) => {
+      for (const t of admins) for (const a of b[t] || []) {
+        if (a.tag === "registro-" + tel || (/^Nueva solicitud/.test(a.title) && (!a.tag || a.tag === "registro") && String(a.body).startsWith(nombre + " "))) a.caduca = ahora;
+      }
+    });
+    await cerrarEnMoviles(admins, ["registro-" + tel, "registro"]);
+  } catch (e) {}
+}
 
 function arreglar(s) { s.horas = s.horas || {}; s.disp = s.disp || {}; s.tel = s.tel || {}; return s; }
 function aplicar(s, ops) {
@@ -69,6 +81,8 @@ export default async (req) => {
       if (nombre.split(" ").filter((w) => w.replace(/[^\p{L}]/gu, "").length >= 2).length < 2) return fallo("Escribe tu nombre y tu apellido.");
       if (!tel) return fallo("Escribe un móvil válido.");
       if (clave.length < 6) return fallo("La contraseña debe tener al menos 6 caracteres.");
+      const bloqueados = (await store().get("bloqueados", { type: "json" })) || {};
+      if (bloqueados[tel]) return fallo("Este número no puede registrarse. Habla con el administrador.", 403);
       const sal = crypto.randomBytes(16).toString("hex"), hash = hashClave(clave, sal);
       const res = await modificar("usuarios", () => ({}), (us) => {
         if (us[tel]) return { noGuardar: true, error: "Ese móvil ya está registrado." };
@@ -78,7 +92,7 @@ export default async (req) => {
       });
       if (res.error) return fallo(res.error, 409);
       if (res.fijo) return json({ ok: true, token: await firmar(tel), usuario: publico({ nombre, tel, estado: "aprobado" }) });
-      await avisar(await telsAdmins(), { title: "Nueva solicitud en CreatiVoz", body: `${nombre} quiere unirse al equipo. Toca para aprobarle.`, url: "/?usuarios", tag: "registro" });
+      await avisar(await telsAdmins(), { title: "Nueva solicitud en CreatiVoz", body: `${nombre} quiere unirse al equipo. Toca para aprobarle.`, url: "/?usuarios", tag: "registro-" + tel });
       return json({ ok: true, pendiente: true });
     }
 
@@ -144,20 +158,29 @@ export default async (req) => {
       if (!esAdmin(yo)) return fallo("Solo el administrador puede hacer esto.", 403);
       if (req.method === "GET") {
         const us = (await store().get("usuarios", { type: "json" })) || {};
-        return json({ ok: true, usuarios: Object.values(us).map(publico).sort((a, b) => b.creado - a.creado) });
+        const bl = (await store().get("bloqueados", { type: "json" })) || {};
+        return json({ ok: true, usuarios: Object.values(us).map(publico).sort((a, b) => b.creado - a.creado),
+          bloqueados: Object.entries(bl).map(([tel, x]) => ({ tel, nombre: x.nombre, t: x.t })).sort((a, b) => b.t - a.t) });
       }
       const tel = movil(body.tel), acc = body.accion;
+      if (acc === "desbloquear") {
+        await modificar("bloqueados", () => ({}), (bl) => { delete bl[tel]; });
+        return json({ ok: true });
+      }
       const res = await modificar("usuarios", () => ({}), (us) => {
         const u = us[tel]; if (!u) return { noGuardar: true, error: "No existe ese usuario." };
         if (tel === yo.tel) return { noGuardar: true, error: "No puedes cambiar tu propia cuenta." };
         if (ADMINS.includes(tel) && acc !== "aprobar") return { noGuardar: true, error: "Esta cuenta es administradora fija." };
-        if (acc === "aprobar") u.estado = "aprobado";
-        else if (acc === "borrar") delete us[tel];
+        const antes = { nombre: u.nombre, pendiente: u.estado !== "aprobado" };
+        if (acc === "aprobar") { u.estado = "aprobado"; return antes; }
+        else if (acc === "borrar") { delete us[tel]; return antes; }
         else if (acc === "admin") { if (u.adminPor) delete u.adminPor; else u.adminPor = yo.tel; delete u.admin; }
         else return { noGuardar: true, error: "Acción no válida." };
         return {};
       });
       if (res.error) return fallo(res.error);
+      if (acc === "borrar") await modificar("bloqueados", () => ({}), (bl) => { bl[tel] = { nombre: res.nombre, t: Date.now(), por: yo.tel }; });
+      if ((acc === "aprobar" || acc === "borrar") && res.pendiente) await retirarSolicitud(tel, res.nombre);
       if (acc === "aprobar") await avisar([tel], { title: "¡Bienvenido a CreatiVoz!", body: "Tu cuenta ha sido aprobada. Ya puedes apuntarte a los cultos.", url: "/", tag: "aprobado" });
       return json({ ok: true });
     }

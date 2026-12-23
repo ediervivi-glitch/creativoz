@@ -107,7 +107,7 @@ export function avisoVencido(a, ahora = Date.now()) {
   if (a.caduca) return a.caduca <= ahora;
   const m = /^(?:recordatorio|faltan)-(\d{4}-\d{2}-\d{2})$/.exec(a.tag || "");
   if (m) return m[1] < hoyMadrid();
-  if (/^✨ Nueva actualización/.test(a.title)) return a.t + 120000 <= ahora;
+  if (/^✨ Nueva actualización|^Aplicación actualizada/.test(a.title)) return a.t + 120000 <= ahora;
   if (/Mañana tienes culto/.test(a.title)) return a.t + 30 * 3600e3 <= ahora;
   if (/^⚠️ (Hoy hay culto|Último aviso)/.test(a.title)) return a.t + 16 * 3600e3 <= ahora;
   return false;
