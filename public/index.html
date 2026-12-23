@@ -178,7 +178,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <form id="fRes" hidden novalidate>
     <p style="margin:0;color:var(--mut);font-size:15px">Pide al administrador un código para restablecer tu contraseña.</p>
     <label for="xTel">Móvil</label><input id="xTel" type="tel" inputmode="tel" autocomplete="username" placeholder="612 345 678">
-    <label for="xCod">Código de 6 cifras</label><input id="xCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+    <label for="xCod">Código</label><input id="xCod" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="123456">
     <label for="xClave">Contraseña nueva (mínimo 6 caracteres)</label><input id="xClave" type="password" autocomplete="new-password">
     <button type="submit" class="pri">Cambiar contraseña y entrar</button>
   </form>
@@ -470,7 +470,7 @@ function tab(reg,res){$('#fEntrar').hidden=reg||!!res;$('#fReg').hidden=!reg;$('
 $('#olvido').addEventListener('click',()=>{tab(false,true);$('#xTel').value=$('#eTel').value;$('#xTel').focus()});
 $('#fRes').addEventListener('submit',async e=>{e.preventDefault();
   if(digits($('#xTel').value).length<9){verAuth(true,'Escribe tu móvil.');return}
-  if($('#xCod').value.replace(/\D/g,'').length!==6){verAuth(true,'El código tiene 6 cifras.');return}
+  if($('#xCod').value.replace(/\D/g,'').length<6){verAuth(true,'Escribe el código (6 cifras o más).');return}
   if($('#xClave').value.length<6){verAuth(true,'La contraseña nueva debe tener al menos 6 caracteres.');return}
   verAuth(true,'Comprobando…',true);
   try{const j=await req('restablecer',{tel:$('#xTel').value,codigo:$('#xCod').value,clave:$('#xClave').value});$('#xClave').value='';$('#xCod').value='';

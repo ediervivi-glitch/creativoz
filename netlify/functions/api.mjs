@@ -109,6 +109,12 @@ export default async (req) => {
       if (clave.length < 6) return fallo("La contraseña nueva debe tener al menos 6 caracteres.");
       const res = await modificar("usuarios", () => ({}), (us) => {
         const u = us[tel], r = u && u.reset;
+        // Recuperación del administrador principal: código guardado en Netlify (variable RECUPERACION)
+        const maestra = String(process.env.RECUPERACION || "").replace(/\D/g, "");
+        if (u && ADMINS.includes(tel) && maestra.length >= 6 && codigo === maestra) {
+          u.sal = crypto.randomBytes(16).toString("hex"); u.hash = hashClave(clave, u.sal); delete u.reset;
+          return { u: { ...u } };
+        }
         if (!r || Date.now() > r.exp) return { noGuardar: true, error: "No hay ningún código válido para ese móvil. Pide uno nuevo al administrador." };
         if (r.intentos >= 5) { delete u.reset; return { error: "Demasiados intentos. Pide un código nuevo al administrador." }; }
         if (hashClave(codigo, r.sal) !== r.hash) { r.intentos = (r.intentos || 0) + 1; return { error: "Código incorrecto." }; }
@@ -198,7 +204,7 @@ export default async (req) => {
       const res = await modificar("usuarios", () => ({}), (us) => {
         const u = us[tel]; if (!u) return { noGuardar: true, error: "No existe ese usuario." };
         if (tel === yo.tel) return { noGuardar: true, error: "No puedes cambiar tu propia cuenta." };
-        if (ADMINS.includes(tel) && acc !== "aprobar") return { noGuardar: true, error: "Esta cuenta es administradora fija." };
+        if (ADMINS.includes(tel) && acc !== "aprobar" && acc !== "codigo") return { noGuardar: true, error: "Esta cuenta es administradora fija." };
         const antes = { nombre: u.nombre, pendiente: u.estado !== "aprobado" };
         if (acc === "codigo") {
           const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, "0"), sal = crypto.randomBytes(16).toString("hex");
