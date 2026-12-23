@@ -92,7 +92,7 @@ export default async (req) => {
       });
       if (res.error) return fallo(res.error, 409);
       if (res.fijo) return json({ ok: true, token: await firmar(tel), usuario: publico({ nombre, tel, estado: "aprobado" }) });
-      await avisar(await telsAdmins(), { title: "Nueva solicitud en CreatiVoz", body: `${nombre} quiere unirse al equipo. Toca para aprobarle.`, url: "/?usuarios", tag: "registro-" + tel });
+      await avisar(await telsAdmins(), { title: "Nueva solicitud de registro", body: `${nombre} · +${tel} quiere unirse al equipo. Toca para aprobarle o rechazarle.`, url: "/?usuarios", tag: "registro-" + tel });
       return json({ ok: true, pendiente: true });
     }
 
@@ -179,9 +179,11 @@ export default async (req) => {
       const cambios = (Array.isArray(body.ops) ? body.ops : []).filter((o) => (o.t === "add" || o.t === "rem") && RN[o.r] && o.k >= hoy).slice(0, 5);
       if (cambios.length) {
         const destino = (await telsAdmins()).filter((t) => t !== yo.tel);
+        const usAll = Object.values((await store().get("usuarios", { type: "json" })) || {});
+        const telDe = (n) => { const u = usAll.find((x) => igual(x.nombre, n)); return (u && u.tel) || (s.tel || {})[String(n).toLowerCase()] || ""; };
         for (const o of cambios) {
           await avisar(destino, o.t === "add"
-            ? { title: "✅ Nuevo apunte", body: `${o.n} se ha apuntado a ${RN[o.r]} el ${cuando(o.k, s.horas)}.`, url: "/", tag: "apunte-" + o.k + o.r }
+            ? { title: "✅ Nueva inscripción al culto", body: `${o.n}${telDe(o.n) ? " (+" + telDe(o.n) + ")" : ""} se ha apuntado a ${RN[o.r]} el ${cuando(o.k, s.horas)}.${igual(o.n, yo.nombre) ? "" : " Le apuntó " + yo.nombre + "."}`, url: "/", tag: "apunte-" + o.k + o.r + "-" + String(o.n).toLowerCase() }
             : { title: "❌ Baja", body: `${o.n} ya no puede estar en ${RN[o.r]} el ${cuando(o.k, s.horas)}.`, url: "/", tag: "apunte-" + o.k + o.r });
         }
       }

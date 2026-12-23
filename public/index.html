@@ -152,6 +152,18 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .equipo{margin:0 auto 12px;max-width:640px}.equipo span{font-size:11px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
 .equipo p{margin:2px 0 0;font-size:12px;line-height:1.5;color:var(--mut)}
 #bv{z-index:96}
+.usheet{width:min(640px,100%);max-height:92vh;overflow:auto;padding-top:14px}
+.uhead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-14px;background:var(--bg);padding:6px 0;z-index:1}
+.uhead h2{margin:0}#uvx{width:44px;padding:0;font-size:24px;background:transparent;border:0}
+.ucnt{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin:4px 0 10px}.ucnt b{color:var(--gold);font-size:17px}
+#ubus{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);margin-bottom:6px}
+.usec{margin:16px 0 6px;font-size:15px;font-family:inherit}.usec.pend{color:var(--gold)}
+.uvac{color:var(--mut);margin:4px 0;font-size:15px}
+.ucard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;display:grid;gap:4px}
+.un{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.un b{font-size:17px}
+.ucard .tag{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111}.ucard .tag.yo{background:#2c2c29;color:var(--ink)}
+.ui{font-size:14px;color:var(--mut)}.ui b{color:var(--ink)}.ui .wa{color:var(--ok);font-weight:700;text-decoration:none;margin-left:6px}
+.ub{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ub button{min-height:38px;font-size:14px;padding:0 12px}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -202,12 +214,11 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <button class="more" id="hoyw">Volver a esta semana</button>
   <details class="cfg"><summary>Horarios y opciones</summary>
     <div class="hrs" id="hrs"></div>
-    <div class="adm" id="adm" hidden><h3>Usuarios</h3><div id="ulist"></div></div>
     <div class="tools"><button id="copy">Compartir resumen</button><button id="instalar" hidden>📲 Instalar app</button></div>
   </details>
   <div class="status" id="status"></div>
 </main>
-<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.9</span></footer>
+<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.10</span></footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
@@ -236,6 +247,10 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <p>Válido 24 horas y para un solo uso. Envíaselo a la persona:</p>
   <a class="wgo" id="cdw" target="_blank" rel="noopener">Enviar por WhatsApp</a>
   <button type="button" class="wcl" id="cdx">Cerrar</button>
+</div></div>
+<div class="ov" id="uv" role="dialog" aria-modal="true" aria-labelledby="uvt"><div class="sheet usheet">
+  <div class="uhead"><h2 id="uvt">👥 Usuarios</h2><button type="button" id="uvx" aria-label="Cerrar">×</button></div>
+  <div class="adm" id="adm" hidden><div id="ures"></div><input id="ubus" type="search" placeholder="Buscar por nombre o móvil" autocomplete="off"><div id="ulist"></div></div>
 </div></div>
 <div class="ov" id="nov" role="dialog" aria-modal="true" aria-labelledby="ntit"><div class="sheet">
   <h2 id="ntit">🔔 Avisos</h2><div id="nest"></div><div id="nlist"></div>
@@ -431,6 +446,8 @@ $('#form').addEventListener('submit',e=>{e.preventDefault();const n=norm($('#fna
   const[k,r]=adding;const f=foto();change(()=>{state.ejemplo=false;if(t)state.tel[lc(n)]=t;add(k,r,n)});closeF();
   aviso(n,k,r,false,f)});
 $('#fcan').addEventListener('click',closeF);
+$('#uvx').addEventListener('click',()=>$('#uv').classList.remove('on'));$('#uv').addEventListener('click',e=>{if(e.target.id==='uv')$('#uv').classList.remove('on')});
+$('#ubus').addEventListener('input',renderUsuarios);
 $('#cdx').addEventListener('click',()=>$('#cdv').classList.remove('on'));
 $('#bvok').addEventListener('click',()=>$('#bv').classList.remove('on'));
 $('#ncl').addEventListener('click',()=>$('#nov').classList.remove('on'));$('#nov').addEventListener('click',e=>{if(e.target.id==='nov')$('#nov').classList.remove('on')});
@@ -482,11 +499,11 @@ function salir(caducada){if(!caducada)quitarAvisos(token);token='';usuario=null;
   state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
 async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();
   $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="campana" aria-label="Avisos">🔔<span id="cnum" hidden></span></button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;
-  if($('#verus'))$('#verus').addEventListener('click',()=>{$('.cfg').open=true;$('#adm').scrollIntoView({behavior:'smooth'})});
+  if($('#verus'))$('#verus').addEventListener('click',abrirUsuarios);
   $('#salir').addEventListener('click',()=>salir(false));$('#campana').addEventListener('click',abrirAvisos);
   try{const kb='cv-bienvenida-'+usuario.tel;if(!localStorage.getItem(kb)&&(usuario.creado||0)>1798027200000){localStorage.setItem(kb,'1');setTimeout(()=>bienvenida(usuario.nombre.split(' ')[0],false),2200)}}catch(e){}
   activarAvisos(false);cargarBuzon(true);comprobarVersion();cargarEquipo();limpiarNotis();
-  if(usuario.admin){$('#adm').hidden=false;cargarUsuarios();if(/[?&]usuarios/.test(location.search)){$('.cfg').open=true;setTimeout(()=>$('#adm').scrollIntoView({behavior:'smooth'}),300)}}
+  if(usuario.admin){$('#adm').hidden=false;cargarUsuarios();if(/[?&]usuarios/.test(location.search))setTimeout(abrirUsuarios,300)}
   await cargar()}
 $('#fEntrar').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'Entrando…',true);
   try{await entrar(await req('entrar',{tel:$('#eTel').value,clave:$('#eClave').value}));$('#eClave').value=''}catch(x){verAuth(true,x.message)}});
@@ -540,7 +557,7 @@ function bienvenida(nombre,pendiente){$('#bvt').textContent='¡Bienvenido/a, '+n
     'Gracias por registrarte en <b>CreatiVoz</b>. 🙌<br><br>Ya formas parte del equipo de proyección y sonido. Pulsa <b>«Me apunto»</b> en los cultos en los que puedas servir y activa las notificaciones en la campana 🔔.';
   $('#bv').classList.add('on');setTimeout(()=>$('#bvok').focus(),50)}
 let ultimoAviso=0;
-const APP_VER='1.9',LSVER='cv-version';
+const APP_VER='1.10',LSVER='cv-version';
 let updT;function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false;clearTimeout(updT);updT=setTimeout(()=>{$('#upd').hidden=true},120000)}
 $('#updx').addEventListener('click',()=>{$('#upd').hidden=true});
 async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'}),j=await r.json();
@@ -555,15 +572,34 @@ async function cargarBuzon(inicio){if(!usuario)return;try{const l=(await req('bu
     if(!pushSub&&'Notification' in window&&Notification.permission==='granted'){try{const reg=await navigator.serviceWorker.getRegistration();if(reg)nuevos.slice(0,3).forEach(a=>reg.showNotification(a.title,{body:a.body,icon:'/icon-192.png',badge:'/badge-96.png'}))}catch(e){}}}
   marcaCampana();if($('#nov').classList.contains('on'))renderNov()}catch(e){}}
 async function quitarAvisos(tk){try{if(!pushOK())return;const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/desuscribir',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8',Authorization:'Bearer '+tk},body:JSON.stringify({sub:sub.toJSON()})}).catch(()=>{});await sub.unsubscribe()}}catch(e){}}
+let udata=null;
+const fCorta=t=>new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});
+function serviciosDe(nombre){const hoy=key(new Date()),r=[];let pas=0;
+  for(const k of Object.keys(state.disp||{}).sort())for(const[ro,rn]of ROLES){if((state.disp[k][ro]||[]).some(x=>same(x,nombre))){if(k>=hoy)r.push([k,rn]);else pas++}}
+  return {prox:r,pas}}
+function renderUsuarios(){if(!udata)return;const{us,bl}=udata,q=lc(norm($('#ubus').value||'')),qd=q.replace(/\D/g,'');
+  const pasa=u=>!q||lc(u.nombre).includes(q)||(qd&&String(u.tel).includes(qd));
+  const pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado'),adm=ok.filter(u=>u.admin).length;
+  $('#ures').innerHTML=`<div class="ucnt"><span><b>${ok.length}</b> en el equipo</span><span><b>${pend.length}</b> pendiente${pend.length===1?'':'s'}</span><span><b>${adm}</b> admin</span><span><b>${bl.length}</b> bloqueado${bl.length===1?'':'s'}</span></div>`;
+  const tarjeta=(u,bt)=>{const sv=serviciosDe(u.nombre),wa=`<a class="wa" href="https://wa.me/${esc(u.tel)}" target="_blank" rel="noopener">WhatsApp</a>`;
+    const prox=sv.prox.slice(0,4).map(([k,rn])=>{const[y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d);return `${NDIA[dt.getDay()].slice(0,3)} ${fmt(dt)} · ${rn}`}).join(' · ');
+    return `<div class="ucard"><div class="un"><b>${esc(u.nombre)}</b>${u.fijo?'<span class="tag">admin principal</span>':u.admin?'<span class="tag">admin</span>':''}${u.tel===usuario.tel?'<span class="tag yo">tú</span>':''}</div>
+    <div class="ui">📱 +${esc(u.tel)} ${wa}</div>
+    <div class="ui">🗓️ Registrado el ${u.creado?fCorta(u.creado):'—'} · Estado: ${u.estado==='aprobado'?'✅ aprobado':'⏳ pendiente'}</div>
+    ${u.estado==='aprobado'?`<div class="ui">🎚️ Próximos servicios: <b>${sv.prox.length}</b>${prox?' — '+prox:''}${sv.pas?` · ${sv.pas} anterior${sv.pas>1?'es':''}`:''}</div>`:''}
+    ${bt?`<div class="ub">${bt}</div>`:''}</div>`};
+  const P=pend.filter(pasa),O=ok.filter(pasa),B=bl.filter(x=>pasa({nombre:x.nombre||'',tel:x.tel}));
+  $('#ulist').innerHTML=(pend.length?'<h4 class="usec pend">Pendientes de aprobar ('+P.length+')</h4>'+(P.map(u=>tarjeta(u,`<button class="pri" data-ua="aprobar|${u.tel}">Aprobar</button><button data-ua="borrar|${u.tel}">Rechazar</button>`)).join('')||'<p class="uvac">Ninguno coincide.</p>'):'<p class="uvac">No hay solicitudes pendientes.</p>')+
+    '<h4 class="usec">Equipo ('+O.length+')</h4>'+(O.map(u=>tarjeta(u,u.tel===usuario.tel?'':u.fijo?`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button>`:`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button><button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('')||'<p class="uvac">Ninguno coincide.</p>')+
+    (bl.length?'<h4 class="usec">Números bloqueados ('+B.length+')</h4>'+B.map(x=>`<div class="ucard"><div class="un"><b>${esc(x.nombre||'Sin nombre')}</b></div><div class="ui">📱 +${esc(x.tel)} · eliminado el ${fCorta(x.t)}</div><div class="ub"><button data-ua="desbloquear|${x.tel}">Desbloquear</button></div></div>`).join(''):'')}
+function abrirUsuarios(){$('#uv').classList.add('on');renderUsuarios();cargarUsuarios()}
 async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
   try{const rr=await req('usuarios'),us=rr.usuarios,bl=rr.bloqueados||[],pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado');
-    const fila=(u,bt)=>`<div class="urow"><div class="n">${esc(u.nombre)}${u.admin?'<span class="tag">admin</span>':''}<small>+${esc(u.tel)}${u.creado?' · registrado el '+new Date(u.creado).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):''}</small></div>${bt}</div>`;
-    $('#ulist').innerHTML=(pend.length?'<p style="color:var(--gold);font-weight:700;margin:4px 0">Pendientes de aprobar</p>'+pend.map(u=>fila(u,`<button class="pri" data-ua="aprobar|${u.tel}">Aprobar</button><button data-ua="borrar|${u.tel}">Rechazar</button>`)).join(''):'<p style="color:var(--mut);margin:4px 0">No hay solicitudes pendientes.</p>')+
-      '<p style="font-weight:700;margin:14px 0 4px">Equipo ('+ok.length+')</p>'+ok.map(u=>fila(u,u.tel===usuario.tel?'<small>Tú</small>':u.fijo?'<small>Administrador principal</small>':`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button><button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('')+(bl.length?'<p style="font-weight:700;margin:14px 0 4px">Números bloqueados ('+bl.length+')</p>'+bl.map(x=>`<div class="urow"><div class="n">${esc(x.nombre||'')}<small>+${esc(x.tel)} · eliminado el ${new Date(x.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}</small></div><button data-ua="desbloquear|${x.tel}">Desbloquear</button></div>`).join(''):'');
+    udata={us,bl};if($('#uv').classList.contains('on'))renderUsuarios();
     if($('#verus'))$('#verus').textContent='👥 Usuarios ('+ok.length+')'+(pend.length?' · '+pend.length+' nuevo'+(pend.length>1?'s':''):'');
-    try{const reg=await navigator.serviceWorker.getRegistration();if(reg)(await reg.getNotifications()).forEach(x=>{if(/^Nueva solicitud/.test(x.title)&&!pend.some(u=>x.tag==='registro-'+u.tel||String(x.body).startsWith(u.nombre+' ')))x.close()})}catch(e){}
-    avisos=avisos.filter(a=>!/^Nueva solicitud/.test(a.title)||pend.some(u=>a.tag==='registro-'+u.tel||String(a.body).startsWith(u.nombre+' ')));marcaCampana();if($('#nov').classList.contains('on'))renderNov();
-    const n=pend.length;$('.cfg summary').textContent='Horarios y opciones'+(n?` · ${n} solicitud${n>1?'es':''} pendiente${n>1?'s':''}`:'');if(n)$('.cfg').open=true}
+    const esSol=t=>/^Nueva solicitud/.test(t);
+    try{const reg=await navigator.serviceWorker.getRegistration();if(reg)(await reg.getNotifications()).forEach(x=>{if(esSol(x.title)&&!pend.some(u=>x.tag==='registro-'+u.tel||String(x.body).startsWith(u.nombre+' ')))x.close()})}catch(e){}
+    avisos=avisos.filter(a=>!esSol(a.title)||pend.some(u=>a.tag==='registro-'+u.tel||String(a.body).startsWith(u.nombre+' ')));marcaCampana();if($('#nov').classList.contains('on'))renderNov()}
   catch(e){}}
 $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b)return;const[accion,tel]=b.dataset.ua.split('|');
   if(accion==='borrar'&&!confirm('¿Seguro? La cuenta se eliminará y ese número no podrá volver a registrarse (podrás desbloquearlo después).'))return;

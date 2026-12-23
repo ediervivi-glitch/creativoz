@@ -1,6 +1,7 @@
 {
-  "v": "1.9",
+  "v": "1.10",
   "notas": [
-    "Restablecer contraseña con un código del administrador"
+    "Ventana propia de usuarios con toda la información",
+    "Avisos de inscripciones y registros con más datos"
   ]
 }
