@@ -66,7 +66,7 @@ export default async (req) => {
     // Registro: queda pendiente hasta que un administrador lo apruebe (los administradores fijos entran directamente)
     if (ruta === "registro" && req.method === "POST") {
       const nombre = limpiaNombre(body.nombre), tel = movil(body.tel), clave = String(body.clave || "");
-      if (nombre.length < 2) return fallo("Escribe tu nombre.");
+      if (nombre.split(" ").filter((w) => w.replace(/[^\p{L}]/gu, "").length >= 2).length < 2) return fallo("Escribe tu nombre y tu apellido.");
       if (!tel) return fallo("Escribe un móvil válido.");
       if (clave.length < 6) return fallo("La contraseña debe tener al menos 6 caracteres.");
       const sal = crypto.randomBytes(16).toString("hex"), hash = hashClave(clave, sal);

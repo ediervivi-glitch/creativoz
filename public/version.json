@@ -1,7 +1,7 @@
 {
-  "v": "1.6",
+  "v": "1.7",
   "notas": [
-    "El recordatorio del culto desaparece solo cuando empieza el culto",
-    "Avisos de «falta gente» a las 9:00 y a las 15:00"
+    "Mensaje de bienvenida al registrarse",
+    "Nombre, apellido y móvil obligatorios en el registro"
   ]
 }
