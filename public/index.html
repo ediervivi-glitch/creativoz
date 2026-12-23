@@ -197,7 +197,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   </details>
   <div class="status" id="status"></div>
 </main>
-<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.5</span></footer>
+<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.6</span></footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
@@ -450,7 +450,7 @@ async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth
   $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="campana" aria-label="Avisos">🔔<span id="cnum" hidden></span></button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;
   if($('#verus'))$('#verus').addEventListener('click',()=>{$('.cfg').open=true;$('#adm').scrollIntoView({behavior:'smooth'})});
   $('#salir').addEventListener('click',()=>salir(false));$('#campana').addEventListener('click',abrirAvisos);
-  activarAvisos(false);cargarBuzon(true);comprobarVersion();cargarEquipo();
+  activarAvisos(false);cargarBuzon(true);comprobarVersion();cargarEquipo();limpiarNotis();
   if(usuario.admin){$('#adm').hidden=false;cargarUsuarios();if(/[?&]usuarios/.test(location.search)){$('.cfg').open=true;setTimeout(()=>$('#adm').scrollIntoView({behavior:'smooth'}),300)}}
   await cargar()}
 $('#fEntrar').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'Entrando…',true);
@@ -492,8 +492,9 @@ function marcaCampana(){const c=$('#cnum');if(!c)return;const visto=+getK(LSV)||
   c.hidden=!(n||e==='off');c.textContent=n?(n>9?'9+':n):'!'}
 function abrirAvisos(){renderNov();$('#nov').classList.add('on');setK(LSV,String(Date.now()));setTimeout(marcaCampana,50)}
 async function cargarEquipo(){if(!usuario)return;try{const n=(await req('equipo')).nombres||[];$('#eqt').textContent='Equipo registrado ('+n.length+')';$('#eqn').textContent=n.join(' · ');$('#equipo').hidden=!n.length}catch(e){}}
+async function limpiarNotis(){try{const reg=await navigator.serviceWorker.ready,ns=await reg.getNotifications();ns.forEach(n=>{const c=n.data&&n.data.caducaEn;if(c&&c<=Date.now())n.close()})}catch(e){}}
 let ultimoAviso=0;
-const APP_VER='1.5',LSVER='cv-version';
+const APP_VER='1.6',LSVER='cv-version';
 let updT;function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false;clearTimeout(updT);updT=setTimeout(()=>{$('#upd').hidden=true},120000)}
 $('#updx').addEventListener('click',()=>{$('#upd').hidden=true});
 async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'}),j=await r.json();

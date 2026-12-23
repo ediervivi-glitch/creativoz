@@ -1,5 +1,5 @@
 // Cada día a las 18:00 (hora de Madrid) avisa a quien está apuntado al culto de mañana
-import { store, notificar, cuando, RN } from "../lib/comun.mjs";
+import { store, notificar, cuando, RN, inicioCulto } from "../lib/comun.mjs";
 
 const fechaMadrid = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(d);
 const hora = () => +new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", hour12: false }).format(new Date());
@@ -27,7 +27,7 @@ export default async () => {
     enviadas += await notificar([tel], {
       title: "🔔 Mañana tienes culto",
       body: `${x.n}, mañana ${cuando(manana, estado.horas)} estás en ${x.r.join(" y ")}. ¡Gracias por servir!`,
-      url: "/", tag: "recordatorio-" + manana,
+      url: "/", tag: "recordatorio-" + manana, caducaEn: inicioCulto(manana, estado.horas),
     });
   }
   await s.set("recordado", manana);

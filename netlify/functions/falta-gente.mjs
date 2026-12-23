@@ -1,6 +1,6 @@
-// Los días de culto, a las 9:00 y a las 17:00 (hora de Madrid), avisa a todo el equipo si falta gente.
-// A las 17:00 solo se envía si sigue faltando alguien y el culto aún no ha empezado.
-import { store, notificar, telsTodos, cuando, RN } from "../lib/comun.mjs";
+// Los días de culto, a las 9:00 y a las 15:00 (hora de Madrid), avisa a todo el equipo si falta gente.
+// A las 15:00 solo se envía si sigue faltando alguien y el culto aún no ha empezado.
+import { store, notificar, telsTodos, cuando, RN, inicioCulto } from "../lib/comun.mjs";
 
 const DIAS_CULTO = [0, 2, 4, 6];
 const partes = () => {
@@ -11,7 +11,7 @@ const partes = () => {
 
 export default async () => {
   const { fecha, hora, min } = partes();
-  if (hora !== 9 && hora !== 17) return new Response("fuera de hora");
+  if (hora !== 9 && hora !== 15) return new Response("fuera de hora");
   const [y, m, d] = fecha.split("-").map(Number), dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   if (!DIAS_CULTO.includes(dow)) return new Response("hoy no hay culto");
 
@@ -29,10 +29,10 @@ export default async () => {
   const n = await notificar(await telsTodos(), {
     title: hora === 9 ? "⚠️ Hoy hay culto y falta gente" : "⚠️ Último aviso: sigue faltando gente",
     body: `Hoy ${cuando(fecha, estado.horas)} falta ${faltan.join(" y ")}. ¿Puedes ayudar? Toca para apuntarte.`,
-    url: "/", tag: "faltan-" + fecha,
+    url: "/", tag: "faltan-" + fecha, caducaEn: inicioCulto(fecha, estado.horas),
   });
   return new Response("avisos enviados: " + n);
 };
 
-// 7:00, 8:00, 15:00 y 16:00 UTC: cubre las 9:00 y las 17:00 de Madrid en invierno y en verano
-export const config = { schedule: "0 7,8,15,16 * * *" };
+// 7:00, 8:00, 13:00 y 14:00 UTC: cubre las 9:00 y las 15:00 de Madrid en invierno y en verano
+export const config = { schedule: "0 7,8,13,14 * * *" };

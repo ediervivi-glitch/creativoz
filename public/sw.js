@@ -1,5 +1,5 @@
 // CreatiVoz: permite instalar la app y abrirla sin conexión. Siempre intenta la versión más nueva.
-const CACHE = 'creativoz-v7';
+const CACHE = 'creativoz-v8';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/', '/logo.jpg', '/icon-192.png'])).then(() => self.skipWaiting()));
 });
@@ -16,15 +16,31 @@ self.addEventListener('fetch', e => {
 });
 
 // Notificaciones de CreatiVoz
+// Quita las notificaciones caducadas (por ejemplo, el recordatorio cuando ya empezó el culto)
+function limpiarCaducadas(tags) {
+  const ahora = Date.now();
+  return self.registration.getNotifications().then(ns => ns.forEach(n => {
+    const c = n.data && n.data.caducaEn;
+    if ((c && c <= ahora) || (tags && tags.includes(n.tag))) n.close();
+  }));
+}
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data && e.data.text() }; }
-  const mostrar = self.registration.showNotification(d.title || 'CreatiVoz', {
+  if (d.cerrar) {
+    // Aviso interno para retirar notificaciones: se muestra y se quita al instante
+    e.waitUntil(limpiarCaducadas(d.cerrar)
+      .then(() => self.registration.showNotification('CreatiVoz', { tag: 'cerrar', silent: true, icon: '/icon-192.png', badge: '/badge-96.png' }))
+      .then(() => self.registration.getNotifications({ tag: 'cerrar' })).then(ns => ns.forEach(n => n.close())));
+    return;
+  }
+  const mostrar = limpiarCaducadas().then(() => self.registration.showNotification(d.title || 'CreatiVoz', {
     body: d.body || '', icon: '/icon-192.png', badge: '/badge-96.png', vibrate: [120, 60, 120], tag: d.tag, renotify: !!d.tag,
-    data: { url: d.url || '/' }
-  });
-  // Los avisos que caducan (como las actualizaciones) se quitan solos del móvil
-  const quitar = d.caduca && d.tag ? mostrar.then(() => new Promise(r => setTimeout(r, d.caduca * 1000)))
+    data: { url: d.url || '/', caducaEn: d.caducaEn || 0 }
+  }));
+  // Si caduca pronto (como las actualizaciones), se quita solo del móvil
+  const espera = d.caducaEn ? d.caducaEn - Date.now() : 0;
+  const quitar = d.tag && espera > 0 && espera <= 300000 ? mostrar.then(() => new Promise(r => setTimeout(r, espera)))
     .then(() => self.registration.getNotifications({ tag: d.tag })).then(ns => ns.forEach(n => n.close())) : mostrar;
   e.waitUntil(quitar);
 });

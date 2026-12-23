@@ -1,6 +1,7 @@
 {
-  "v": "1.5",
+  "v": "1.6",
   "notas": [
-    "Aviso a las 9:00 y a las 17:00 si el día del culto falta gente en proyección o sonido"
+    "El recordatorio del culto desaparece solo cuando empieza el culto",
+    "Avisos de «falta gente» a las 9:00 y a las 15:00"
   ]
 }

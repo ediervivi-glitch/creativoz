@@ -47,10 +47,12 @@ export async function vapid() {
 export async function notificar(tels, aviso) {
   tels = [...new Set(tels.filter(Boolean))];
   if (!tels.length) return 0;
+  if (aviso.caduca && !aviso.caducaEn) aviso.caducaEn = Date.now() + aviso.caduca * 1000;
+  if (aviso.caducaEn && aviso.caducaEn <= Date.now()) return 0;
   // Buzón dentro de la app: así cualquier dispositivo ve el aviso aunque no admita notificaciones
   if (!aviso.soloPush) {
     const item = { t: Date.now(), title: aviso.title, body: aviso.body, url: aviso.url || "/" };
-    if (aviso.caduca) item.caduca = Date.now() + aviso.caduca * 1000;
+    if (aviso.caducaEn) item.caduca = aviso.caducaEn;
     try { await modificar("buzon", () => ({}), (b) => { for (const t of tels) b[t] = [item, ...(b[t] || [])].slice(0, 30); }); } catch (e) {}
   }
   const subs = (await store().get("subs", { type: "json" })) || {};
@@ -59,7 +61,7 @@ export async function notificar(tels, aviso) {
   const caducadas = [];
   let enviadas = 0;
   await Promise.all(tels.flatMap((tel) => (subs[tel] || []).map(async (sub) => {
-    try { await webpush.sendNotification(sub, JSON.stringify(aviso), { TTL: aviso.caduca || 86400, urgency: "high" }); enviadas++; }
+    try { await webpush.sendNotification(sub, JSON.stringify(aviso), { TTL: aviso.caducaEn ? Math.max(60, Math.round((aviso.caducaEn - Date.now()) / 1000)) : 86400, urgency: "high" }); enviadas++; }
     catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) caducadas.push(sub.endpoint); }
   })));
   if (caducadas.length) {
@@ -78,4 +80,23 @@ export async function telsAdmins() {
 export async function telsTodos() {
   const us = (await store().get("usuarios", { type: "json" })) || {};
   return Object.values(us).filter((u) => u.estado === "aprobado" || ADMINS.includes(u.tel)).map((u) => u.tel);
+}
+
+// Fecha "AAAA-MM-DD" y hora "HH:MM" de Madrid → instante (ms)
+export function madridMs(fecha, hhmm) {
+  const [y, m, d] = fecha.split("-").map(Number), [hh, mm] = String(hhmm || "23:59").split(":").map(Number);
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(guess));
+  const g = (t) => +p.find((x) => x.type === t).value;
+  const comoMadrid = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour") % 24, g("minute"));
+  return guess - (comoMadrid - guess);
+}
+// Hora de inicio del culto de ese día (ms)
+export function inicioCulto(fecha, horas) {
+  const [y, m, d] = fecha.split("-").map(Number), dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return madridMs(fecha, (horas || {})[dow] || "20:00");
+}
+// Quita de los móviles las notificaciones con esas etiquetas (sin guardar nada en la campana)
+export async function cerrarEnMoviles(tels, tags) {
+  return notificar(tels, { cerrar: tags, soloPush: true, caduca: 3600 });
 }
