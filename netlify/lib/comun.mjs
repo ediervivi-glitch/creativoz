@@ -110,7 +110,7 @@ export function avisoVencido(a, ahora = Date.now()) {
   if (/^✨ Nueva actualización|^Aplicación actualizada/.test(a.title)) return a.t + 120000 <= ahora;
   if (/Mañana tienes culto/.test(a.title)) return a.t + 30 * 3600e3 <= ahora;
   if (/^⚠️ (Hoy hay culto|Último aviso)/.test(a.title)) return a.t + 16 * 3600e3 <= ahora;
-  // Apuntes y bajas antiguos sin fecha: se quitan a los 3 días
-  if (/Nuevo apunte|Nueva inscripción|^❌ Baja/.test(a.title)) return a.t + 3 * 864e5 <= ahora;
+  // Apuntes y bajas antiguos sin etiqueta: se quitan al día siguiente
+  if (/Nuevo apunte|Nueva inscripción|^❌ Baja/.test(a.title)) return a.t + 864e5 <= ahora;
   return false;
 }
