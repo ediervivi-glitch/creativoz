@@ -1,6 +1,6 @@
 // CreatiVoz · Proyección y sonido: cuentas del equipo y apuntes, guardados en Netlify Blobs
 import crypto from "node:crypto";
-import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido, cerrarEnMoviles } from "../lib/comun.mjs";
+import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido, cerrarEnMoviles, inicioCulto } from "../lib/comun.mjs";
 
 const vacio = () => ({ horas: { "0": "11:00", "2": "20:00", "4": "20:00", "6": "19:00" }, disp: {}, tel: {} });
 const igual = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -183,8 +183,8 @@ export default async (req) => {
         const telDe = (n) => { const u = usAll.find((x) => igual(x.nombre, n)); return (u && u.tel) || (s.tel || {})[String(n).toLowerCase()] || ""; };
         for (const o of cambios) {
           await avisar(destino, o.t === "add"
-            ? { title: "✅ Nueva inscripción al culto", body: `${o.n}${telDe(o.n) ? " (+" + telDe(o.n) + ")" : ""} se ha apuntado a ${RN[o.r]} el ${cuando(o.k, s.horas)}.${igual(o.n, yo.nombre) ? "" : " Le apuntó " + yo.nombre + "."}`, url: "/", tag: "apunte-" + o.k + o.r + "-" + String(o.n).toLowerCase() }
-            : { title: "❌ Baja", body: `${o.n} ya no puede estar en ${RN[o.r]} el ${cuando(o.k, s.horas)}.`, url: "/", tag: "apunte-" + o.k + o.r });
+            ? { title: "✅ Nueva inscripción al culto", body: `${o.n}${telDe(o.n) ? " (+" + telDe(o.n) + ")" : ""} se ha apuntado a ${RN[o.r]} el ${cuando(o.k, s.horas)}.${igual(o.n, yo.nombre) ? "" : " Le apuntó " + yo.nombre + "."}`, url: "/", tag: "apunte-" + o.k + o.r + "-" + String(o.n).toLowerCase(), caducaEn: inicioCulto(o.k, s.horas) + 3 * 3600e3 }
+            : { title: "❌ Baja", body: `${o.n} ya no puede estar en ${RN[o.r]} el ${cuando(o.k, s.horas)}.`, url: "/", tag: "apunte-" + o.k + o.r , caducaEn: inicioCulto(o.k, s.horas) + 3 * 3600e3 });
         }
       }
       return json({ ok: true, state: s });

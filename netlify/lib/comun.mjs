@@ -105,10 +105,12 @@ export const hoyMadrid = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Eur
 // ¿Este aviso de la campana ya no vale? (avisos de un culto que ya pasó, aunque sean antiguos)
 export function avisoVencido(a, ahora = Date.now()) {
   if (a.caduca) return a.caduca <= ahora;
-  const m = /^(?:recordatorio|faltan)-(\d{4}-\d{2}-\d{2})$/.exec(a.tag || "");
+  const m = /^(?:recordatorio|faltan|apunte)-(\d{4}-\d{2}-\d{2})/.exec(a.tag || "");
   if (m) return m[1] < hoyMadrid();
   if (/^✨ Nueva actualización|^Aplicación actualizada/.test(a.title)) return a.t + 120000 <= ahora;
   if (/Mañana tienes culto/.test(a.title)) return a.t + 30 * 3600e3 <= ahora;
   if (/^⚠️ (Hoy hay culto|Último aviso)/.test(a.title)) return a.t + 16 * 3600e3 <= ahora;
+  // Apuntes y bajas antiguos sin fecha: se quitan a los 3 días
+  if (/Nuevo apunte|Nueva inscripción|^❌ Baja/.test(a.title)) return a.t + 3 * 864e5 <= ahora;
   return false;
 }

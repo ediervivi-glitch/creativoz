@@ -551,7 +551,7 @@ function marcaCampana(){const c=$('#cnum');if(!c)return;const visto=+getK(LSV)||
 function abrirAvisos(){renderNov();$('#nov').classList.add('on');setK(LSV,String(Date.now()));setTimeout(marcaCampana,50)}
 async function cargarEquipo(){if(!usuario)return;try{const n=(await req('equipo')).nombres||[];$('#eqt').textContent='Equipo registrado ('+n.length+')';$('#eqn').textContent=n.join(' · ');$('#equipo').hidden=!n.length}catch(e){}}
 async function limpiarNotis(){try{const reg=await navigator.serviceWorker.getRegistration();if(!reg)return;const ns=await reg.getNotifications(),hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
-  ns.forEach(n=>{const c=n.data&&n.data.caducaEn,m=/^(?:recordatorio|faltan)-(\d{4}-\d{2}-\d{2})$/.exec(n.tag||'');if((c&&c<=Date.now())||(m&&m[1]<hoy)||/Mañana tienes culto/.test(n.title)&&n.timestamp&&Date.now()-n.timestamp>30*3600e3)n.close()})}catch(e){}}
+  ns.forEach(n=>{const c=n.data&&n.data.caducaEn,m=/^(?:recordatorio|faltan|apunte)-(\d{4}-\d{2}-\d{2})/.exec(n.tag||'');if((c&&c<=Date.now())||(m&&m[1]<hoy)||/Mañana tienes culto/.test(n.title)&&n.timestamp&&Date.now()-n.timestamp>30*3600e3)n.close()})}catch(e){}}
 function bienvenida(nombre,pendiente){$('#bvt').textContent='¡Bienvenido/a, '+nombre+'!';
   $('#bvp').innerHTML=pendiente?'Gracias por registrarte en <b>CreatiVoz</b>. 🙌<br><br>Tu solicitud está pendiente: en cuanto el administrador te apruebe, podrás entrar con tu móvil y tu contraseña.':
     'Gracias por registrarte en <b>CreatiVoz</b>. 🙌<br><br>Ya formas parte del equipo de proyección y sonido. Pulsa <b>«Me apunto»</b> en los cultos en los que puedas servir y activa las notificaciones en la campana 🔔.';
