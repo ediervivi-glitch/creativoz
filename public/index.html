@@ -410,9 +410,11 @@ async function push(){if(!apiOK()||!base)return;if(busy){again=true;return}
     try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}render();status('Guardado');if(extra.length)again=true}
   catch(e){status('No se pudo guardar. Revisa la conexión; se volverá a intentar.');setTimeout(save,15000)}
   busy=false;if(again){again=false;push()}}
-async function pull(){if(!apiOK()||busy||hold||pending||$('#ov').classList.contains('on'))return;
-  if(base&&diff(base,state).length)return;
-  try{const srv=await api();base=cp(srv);state=cp(srv);try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}renderHrs();render();status('')}catch(e){}}
+async function pull(){if(!apiOK()||!usuario||busy||hold||$('#ov').classList.contains('on'))return;
+  try{const local=base?diff(base,state):[];const srv=await api();if(busy||hold)return;
+    // Siempre se muestran los cambios de los demás; si hay algo propio sin guardar, se conserva y se guarda
+    base=cp(srv);state=apply(cp(srv),local);try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+    renderHrs();render();if(local.length){pending=false;push()}else status('')}catch(e){}}
 function save(){
   try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
   if(!apiOK()){status('Abre la página desde su enlace de Netlify para que se guarde para todo el equipo.');return}
