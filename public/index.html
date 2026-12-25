@@ -3,8 +3,8 @@
 <meta name="claude:search" content="Registro de disponibilidad para el equipo de proyección y sonido de los cultos de martes, jueves, sábado y domingo. Cada persona se apunta como disponible en los cultos de cada semana, pasando de una semana a otra, y la página muestra qué cultos tienen cubiertos proyección y sonido y cuáles faltan; con el móvil se puede enviar la confirmación por WhatsApp. Parecido a una hoja de inscripción o cuadrante de voluntarios de iglesia, en negro y amarillo con el logotipo de CreatiVoz Redes de IPUE Valencia Central.">
 <meta property="og:title" content="CreatiVoz · Proyección y sonido">
 <meta property="og:description" content="Apúntate a proyección y sonido para los cultos de IPUE Valencia Central.">
-<meta property="og:image" content="https://creativoz.netlify.app/logo.jpg">
-<meta property="og:url" content="https://creativoz.netlify.app/">
+<meta property="og:image" content="https://creativoz.app/logo.jpg">
+<meta property="og:url" content="https://creativoz.app/">
 <meta property="og:type" content="website">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#111111">
@@ -524,10 +524,10 @@ function plat(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(n
   sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,inapp=/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/.test(ua);return{ios,sa,inapp}}
 let pushSub=false,avisos=[];const LSV='cv-visto';
 function estadoPush(){const p=plat();
-  if(p.inapp)return{c:'inapp',m:'Estás dentro de otra app (WhatsApp, Instagram…). Abre creativoz.netlify.app en Chrome o Safari para activar las notificaciones.'};
+  if(p.inapp)return{c:'inapp',m:'Estás dentro de otra app (WhatsApp, Instagram…). Abre creativoz.app en Chrome o Safari para activar las notificaciones.'};
   if(p.ios&&!p.sa)return{c:'ios',m:'En iPhone o iPad: toca Compartir (□↑) → «Añadir a pantalla de inicio» y abre la app desde ese icono. Ahí podrás activar las notificaciones (iOS 16.4 o posterior).'};
   if(!pushOK())return{c:'no',m:'Este navegador no admite notificaciones. Usa Chrome, Edge, Firefox o Safari actualizados. Mientras, los avisos te aparecen aquí, dentro de la app.'};
-  if(Notification.permission==='denied')return{c:'denied',m:'Las notificaciones están bloqueadas. Ve a los ajustes del navegador → Notificaciones y permite creativoz.netlify.app. Mientras, los avisos te aparecen aquí.'};
+  if(Notification.permission==='denied')return{c:'denied',m:'Las notificaciones están bloqueadas. Ve a los ajustes del navegador → Notificaciones y permite creativoz.app. Mientras, los avisos te aparecen aquí.'};
   if(Notification.permission==='granted'&&pushSub)return{c:'on',m:'✅ Notificaciones activadas en este dispositivo.'};
   return{c:'off',m:'Activa las notificaciones para recibir los avisos aunque la app esté cerrada.'}}
 async function activarAvisos(pedir){

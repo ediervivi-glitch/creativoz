@@ -4,7 +4,7 @@ import { store, notificar, telsTodos, hoyMadrid } from "../lib/comun.mjs";
 
 export default async () => {
   try {
-    const base = process.env.URL || "https://creativoz.netlify.app";
+    const base = process.env.URL || "https://creativoz.app";
     const v = await (await fetch(base + "/version.json?t=" + Date.now(), { cache: "no-store" })).json();
     const s = store();
     // Retira de los móviles los avisos de cultos que ya pasaron (una vez al día como mucho)

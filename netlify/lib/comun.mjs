@@ -57,7 +57,7 @@ export async function notificar(tels, aviso) {
   }
   const subs = (await store().get("subs", { type: "json" })) || {};
   const k = await vapid();
-  webpush.setVapidDetails("mailto:avisos@creativoz.netlify.app", k.publicKey, k.privateKey);
+  webpush.setVapidDetails("mailto:avisos@creativoz.app", k.publicKey, k.privateKey);
   const caducadas = [];
   let enviadas = 0;
   await Promise.all(tels.flatMap((tel) => (subs[tel] || []).map(async (sub) => {
