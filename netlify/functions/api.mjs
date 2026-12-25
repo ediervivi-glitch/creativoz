@@ -132,6 +132,10 @@ export default async (req) => {
 
     if (ruta === "yo") return json({ ok: true, usuario: publico(yo) });
 
+    if (ruta === "buscar" && req.method === "POST") {
+      const t = movil(body.tel), u = ((await store().get("usuarios", { type: "json" })) || {})[t];
+      return json({ ok: true, nombre: u && u.estado === "aprobado" ? u.nombre : null, tel: t });
+    }
     if (ruta === "equipo") {
       const us = (await store().get("usuarios", { type: "json" })) || {};
       const nombres = Object.values(us).filter((u) => u.estado === "aprobado" || ADMINS.includes(u.tel)).map((u) => u.nombre).sort((a, b) => a.localeCompare(b, "es"));
@@ -181,6 +185,11 @@ export default async (req) => {
         const destino = (await telsAdmins()).filter((t) => t !== yo.tel);
         const usAll = Object.values((await store().get("usuarios", { type: "json" })) || {});
         const telDe = (n) => { const u = usAll.find((x) => igual(x.nombre, n)); return (u && u.tel) || (s.tel || {})[String(n).toLowerCase()] || ""; };
+        // Si alguien apunta a otra persona registrada, a esa persona le llega una notificación
+        for (const o of cambios.filter((o) => o.t === "add" && !igual(o.n, yo.nombre))) {
+          const u = usAll.find((x) => igual(x.nombre, o.n) && x.estado === "aprobado");
+          if (u) await avisar([u.tel], { title: "📅 Te han apuntado a un culto", body: `${yo.nombre} te ha apuntado a ${RN[o.r]} el ${cuando(o.k, s.horas)}. ¡Gracias por servir!`, url: "/", tag: "teapuntan-" + o.k + o.r, caducaEn: inicioCulto(o.k, s.horas) + 3 * 3600e3 });
+        }
         for (const o of cambios) {
           await avisar(destino, o.t === "add"
             ? { title: "✅ Nueva inscripción al culto", body: `${o.n}${telDe(o.n) ? " (+" + telDe(o.n) + ")" : ""} se ha apuntado a ${RN[o.r]} el ${cuando(o.k, s.horas)}.${igual(o.n, yo.nombre) ? "" : " Le apuntó " + yo.nombre + "."}`, url: "/", tag: "apunte-" + o.k + o.r + "-" + String(o.n).toLowerCase(), caducaEn: inicioCulto(o.k, s.horas) + 3 * 3600e3 }

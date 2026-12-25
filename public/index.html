@@ -164,6 +164,9 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .ucard .tag{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111}.ucard .tag.yo{background:#2c2c29;color:var(--ink)}
 .ui{font-size:14px;color:var(--mut)}.ui b{color:var(--ink)}.ui .wa{color:var(--ok);font-weight:700;text-decoration:none;margin-left:6px}
 .ub{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.ub button{min-height:38px;font-size:14px;padding:0 12px}
+.wgrp{display:block;text-align:center;margin-top:10px;color:var(--ok);font-weight:600}
+.wgrp[hidden]{display:none}
+#freg{font-size:14px;color:var(--ok);min-height:18px}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -218,21 +221,23 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   </details>
   <div class="status" id="status"></div>
 </main>
-<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.10</span></footer>
+<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.11</span></footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
   <input id="fname" autocomplete="off">
   <label for="ftel" style="font-weight:600">Móvil *</label>
   <input id="ftel" type="tel" inputmode="tel" placeholder="612 345 678" autocomplete="off">
+  <div id="freg" role="status"></div>
   <div class="err" id="ferr"></div>
   <div class="btns"><button type="button" id="fcan">Cancelar</button><button type="submit" class="pri">Apuntar</button></div>
 </form></div>
-<div class="ov" id="wov" role="dialog" aria-modal="true" aria-labelledby="wtit"><div class="sheet wsheet">
+<div class="ov" id="wov" role="dialog" aria-modal="true" aria-labelledby="wavt"><div class="sheet wsheet">
   <div class="logo wlogo" role="img" aria-label="CreatiVoz Redes"></div>
-  <h2 id="wtit">Avisa al grupo</h2><p>Envía este mensaje al grupo de WhatsApp del equipo. Al pulsar el botón, elige el grupo y envíalo. <b>Solo se guarda si lo envías</b>; si cancelas, no queda registrado.</p>
+  <h2 id="wavt">Avisa al grupo</h2><p id="wtxt">Envía este mensaje al grupo de WhatsApp del equipo. Al pulsar el botón, elige el grupo y envíalo. <b>Solo se guarda si lo envías</b>; si cancelas, no queda registrado.</p>
   <div class="wmsg" id="wmsg"></div>
   <a class="wgo" id="wgo" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+  <a class="wgrp" id="wgrp" target="_blank" rel="noopener" hidden>Enviar al grupo en su lugar</a>
   <button type="button" class="wcl" id="wcl">Cancelar</button>
 </div></div>
 <div class="upd" id="upd" hidden role="status"><div><b id="updt"></b><div id="updn"></div></div><button class="pri" id="updb"></button><button id="updx" aria-label="Cerrar">×</button></div>
@@ -294,7 +299,14 @@ function grupoTxt(n,k,r,quita){const[y,m,d]=k.split('-').map(Number),dt=new Date
 let hold=false,held=false;
 let pend=null;
 function foto(){return {disp:JSON.parse(JSON.stringify(state.disp)),tel:{...state.tel},ej:state.ejemplo,me:$('#yo').value,tel2:$('#tel').value}}
-function aviso(n,k,r,quita,f){pend=f||null;const t=grupoTxt(n,k,r,quita);$('#wmsg').textContent=t;$('#wgo').href='https://wa.me/?text='+encodeURIComponent(t);
+function personalTxt(n,k,r){const[y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d),h=hora(dt);
+  return `Hola ${n.split(' ')[0]}, ${usuario?usuario.nombre.split(' ')[0]+' te ha apuntado':'te han apuntado'} a ${RN[r]} el ${NDIA[dt.getDay()].toLowerCase()} ${fmt(dt)}${h?' a las '+h:''} en CreatiVoz. ¡Gracias por servir! 🙌\n${location.origin}`}
+function aviso(n,k,r,quita,f,tel){pend=f||null;const t=grupoTxt(n,k,r,quita);
+  if(tel){const pt=personalTxt(n,k,r);$('#wavt').textContent='Avisa a '+n.split(' ')[0];$('#wtxt').innerHTML='Envíale este mensaje por WhatsApp a su número (+'+esc(tel)+'). <b>Solo se guarda si lo envías</b>; si cancelas, no queda registrado.';
+    $('#wmsg').textContent=pt;$('#wgo').textContent='Enviar a '+n.split(' ')[0]+' por WhatsApp';$('#wgo').href='https://wa.me/'+tel+'?text='+encodeURIComponent(pt);
+    $('#wgrp').hidden=false;$('#wgrp').href='https://wa.me/?text='+encodeURIComponent(t)}
+  else{$('#wavt').textContent='Avisa al grupo';$('#wtxt').innerHTML='Envía este mensaje al grupo de WhatsApp del equipo. Al pulsar el botón, elige el grupo y envíalo. <b>Solo se guarda si lo envías</b>; si cancelas, no queda registrado.';
+    $('#wmsg').textContent=t;$('#wgo').textContent='Enviar por WhatsApp';$('#wgo').href='https://wa.me/?text='+encodeURIComponent(t);$('#wgrp').hidden=true}
   hold=true;$('#wov').classList.add('on');setTimeout(()=>$('#wgo').focus(),30)}
 function cerrarAviso(enviado){$('#wov').classList.remove('on');hold=false;
   if(enviado){pend=null;if(held){held=false;save()}return}
@@ -305,6 +317,7 @@ function cerrarAviso(enviado){$('#wov').classList.remove('on');hold=false;
   pend=null;render();status('No se ha guardado: no se envió el aviso por WhatsApp.')}
 $('#wcl').addEventListener('click',()=>cerrarAviso(false));
 $('#wgo').addEventListener('click',()=>setTimeout(()=>cerrarAviso(true),400));
+$('#wgrp').addEventListener('click',()=>setTimeout(()=>cerrarAviso(true),400));
 function waLink(n,k,r){const t=telOf(n);if(!t)return '';const[y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d),h=hora(dt);
   const txt=`Hola ${n}, quedas apuntado/a para ${RN[r]} el ${NDIA[dt.getDay()].toLowerCase()} ${fmt(dt)}${h?' a las '+h:''}. ¡Gracias por servir!`;
   return 'https://wa.me/'+t+'?text='+encodeURIComponent(txt)}
@@ -437,14 +450,23 @@ $('#list').addEventListener('click',e=>{
   if(b.dataset.rm){const[k,r,...n]=b.dataset.rm.split('|');const nm=n.join('|'),prev=snap();
     change(()=>{rem(k,r,nm)});toast(nm+' quitado',()=>{state.disp=prev});return}
   if(b.dataset.otro){const[k,r]=b.dataset.otro.split('|');adding=[k,r];const[y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d);
-    $('#fsub').textContent=(r==='p'?'Proyección':'Sonido')+' · '+NDIA[dt.getDay()]+' '+fmt(dt);$('#fname').value='';$('#ftel').value='';$('#ferr').textContent='';
+    $('#fsub').textContent=(r==='p'?'Proyección':'Sonido')+' · '+NDIA[dt.getDay()]+' '+fmt(dt);$('#fname').value='';$('#ftel').value='';$('#ferr').textContent='';$('#freg').textContent='';fReg=null;
     $('#ov').classList.add('on');setTimeout(()=>$('#fname').focus(),30)}
 });
 const closeF=()=>{$('#ov').classList.remove('on');adding=null};
-$('#form').addEventListener('submit',e=>{e.preventDefault();const n=norm($('#fname').value);if(!n){$('#ferr').textContent='Escribe un nombre.';return}
-  const t=digits($('#ftel').value)||telOf(n);if(t.length<8){$('#ferr').textContent='El móvil es obligatorio (al menos 9 cifras).';return}
+let fReg=null,fBusq=0;
+async function buscarTel(){const t=digits($('#ftel').value),id=++fBusq;fReg=null;$('#freg').textContent='';
+  if(t.length<9)return;try{const j=await req('buscar',{tel:t});if(id!==fBusq)return;
+    if(j.nombre){fReg={nombre:j.nombre,tel:j.tel};$('#fname').value=j.nombre;$('#freg').textContent='✔ '+j.nombre+' está registrado en la app. Le avisaremos por WhatsApp y con una notificación.'}
+    else $('#freg').textContent='Este número no está registrado en la app. Le avisaremos por WhatsApp.'}catch(e){}}
+let fBusqT;$('#ftel').addEventListener('input',()=>{clearTimeout(fBusqT);fBusqT=setTimeout(buscarTel,400)});
+$('#ftel').addEventListener('change',buscarTel);
+$('#form').addEventListener('submit',async e=>{e.preventDefault();
+  const t=digits($('#ftel').value)||telOf(norm($('#fname').value));if(t.length<8){$('#ferr').textContent='El móvil es obligatorio (al menos 9 cifras).';return}
+  if(!fReg||fReg.tel!==t)await buscarTel();
+  const n=fReg?fReg.nombre:norm($('#fname').value);if(!n){$('#ferr').textContent='Escribe un nombre.';return}
   const[k,r]=adding;const f=foto();change(()=>{state.ejemplo=false;if(t)state.tel[lc(n)]=t;add(k,r,n)});closeF();
-  aviso(n,k,r,false,f)});
+  aviso(n,k,r,false,f,t)});
 $('#fcan').addEventListener('click',closeF);
 $('#uvx').addEventListener('click',()=>$('#uv').classList.remove('on'));$('#uv').addEventListener('click',e=>{if(e.target.id==='uv')$('#uv').classList.remove('on')});
 $('#ubus').addEventListener('input',renderUsuarios);
@@ -557,7 +579,7 @@ function bienvenida(nombre,pendiente){$('#bvt').textContent='¡Bienvenido/a, '+n
     'Gracias por registrarte en <b>CreatiVoz</b>. 🙌<br><br>Ya formas parte del equipo de proyección y sonido. Pulsa <b>«Me apunto»</b> en los cultos en los que puedas servir y activa las notificaciones en la campana 🔔.';
   $('#bv').classList.add('on');setTimeout(()=>$('#bvok').focus(),50)}
 let ultimoAviso=0;
-const APP_VER='1.10',LSVER='cv-version';
+const APP_VER='1.11',LSVER='cv-version';
 let updT;function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false;clearTimeout(updT);updT=setTimeout(()=>{$('#upd').hidden=true},120000)}
 $('#updx').addEventListener('click',()=>{$('#upd').hidden=true});
 async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'}),j=await r.json();

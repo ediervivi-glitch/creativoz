@@ -1,7 +1,6 @@
 {
-  "v": "1.10",
+  "v": "1.11",
   "notas": [
-    "Ventana propia de usuarios con toda la información",
-    "Avisos de inscripciones y registros con más datos"
+    "Al apuntar a otra persona registrada, se le avisa por WhatsApp y con una notificación"
   ]
 }
