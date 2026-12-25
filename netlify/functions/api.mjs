@@ -145,9 +145,18 @@ export default async (req) => {
       const us = (await store().get("usuarios", { type: "json" })) || {};
       const pendientes = Object.values(us).filter((u) => u.estado !== "aprobado");
       // Una solicitud solo se muestra mientras siga pendiente (también las antiguas sin etiqueta)
+      // Los avisos de apuntes solo se muestran mientras esa persona siga apuntada
+      const est = (await store().get("estado", { type: "json" })) || {};
+      const apuntado = (k, r, n) => (((est.disp || {})[k] || {})[r] || []).some((x) => igual(x, n));
       const sigue = (a) => {
+        let m = /^apunte-(\d{4}-\d{2}-\d{2})([ps])-(.+)$/.exec(a.tag || "");
+        if (m) return apuntado(m[1], m[2], m[3]);
+        m = /^teapuntan-(\d{4}-\d{2}-\d{2})([ps])$/.exec(a.tag || "");
+        if (m) return apuntado(m[1], m[2], yo.nombre);
+        m = /^recordatorio-(\d{4}-\d{2}-\d{2})$/.exec(a.tag || "");
+        if (m) return apuntado(m[1], "p", yo.nombre) || apuntado(m[1], "s", yo.nombre);
         if (!/^Nueva solicitud/.test(a.title)) return true;
-        const m = /^registro-(\d+)$/.exec(a.tag || "");
+        m = /^registro-(\d+)$/.exec(a.tag || "");
         if (m) return !!us[m[1]] && us[m[1]].estado !== "aprobado";
         return pendientes.some((u) => String(a.body).startsWith(u.nombre + " "));
       };
@@ -184,6 +193,13 @@ export default async (req) => {
       if (cambios.length) {
         const destino = (await telsAdmins()).filter((t) => t !== yo.tel);
         const usAll = Object.values((await store().get("usuarios", { type: "json" })) || {});
+        // Si se quita a alguien, sus avisos de ese culto desaparecen de los móviles (la campana ya los oculta sola)
+        for (const o of cambios.filter((o) => o.t === "rem")) {
+          const u = usAll.find((x) => igual(x.nombre, o.n));
+          const sigueEseDia = ["p", "s"].some((r) => ((s.disp[o.k] || {})[r] || []).some((x) => igual(x, o.n)));
+          if (u) { try { await cerrarEnMoviles([u.tel], ["teapuntan-" + o.k + o.r, ...(sigueEseDia ? [] : ["recordatorio-" + o.k])]); } catch (e) {} }
+          try { await cerrarEnMoviles(await telsAdmins(), ["apunte-" + o.k + o.r + "-" + String(o.n).toLowerCase()]); } catch (e) {}
+        }
         const telDe = (n) => { const u = usAll.find((x) => igual(x.nombre, n)); return (u && u.tel) || (s.tel || {})[String(n).toLowerCase()] || ""; };
         // Si alguien apunta a otra persona registrada, a esa persona le llega una notificación
         for (const o of cambios.filter((o) => o.t === "add" && !igual(o.n, yo.nombre))) {
