@@ -225,6 +225,9 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .calhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .calbtns{display:flex;gap:6px;flex-wrap:wrap}.calbtns button.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
 .calframe{width:100%;height:72vh;min-height:520px;border:0;border-radius:16px;background:#fff}
+.pcev{display:grid;gap:6px}.pcev .ev{background:rgba(66,133,244,.14);border:1px solid rgba(66,133,244,.45);border-radius:10px;padding:6px 10px;display:grid;gap:2px}
+.pcev .ev b{font-size:14px;font-weight:700;color:#cfe0ff}.pcev .ev span{font-size:13px;color:var(--mut)}.pcev .ev small{font-size:13px;color:var(--mut);white-space:pre-line}
+.pcev.g .ev b{font-size:18px}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -416,7 +419,11 @@ function roleBox(k,r,n,done){
   ${done?'':`<div class="ra">${mine&&!esAdm()?'<button class="yo on" disabled>✓ Apuntado</button>':`<button class="yo${mine?' on':''}" data-yo="${k}|${r}">${mine?'Ya no puedo':'Me apunto'}</button>`}<button data-otro="${k}|${r}">+ Otra persona</button></div>`}</div>`;
 }
 // Vista de ordenador (cuentas «solo PC»): cuadrante de las próximas 4 semanas en pantalla grande
-let pcWeek=0;
+let pcWeek=0,calEv={},calAviso='',calT=0;
+async function cargarCalEv(forzar){if(!usuario||!usuario.soloPc)return;if(!forzar&&Date.now()-calT<5*60e3)return;calT=Date.now();
+  try{const j=await req('cal-eventos');calEv=j.eventos||{};calAviso=j.aviso||'';if(pcTab==='cuadrante')renderPc()}catch(e){}}
+const evHtml=(k,grande)=>{const l=calEv[k]||[];if(!l.length)return '';
+  return `<div class="pcev${grande?' g':''}">${l.map(e=>`<div class="ev"><b>📅 ${esc(e.titulo)}</b>${e.hora?`<span>${esc(e.hora)}</span>`:''}${grande&&e.lugar?`<small>📍 ${esc(e.lugar)}</small>`:''}${grande&&e.desc?`<small>${esc(e.desc)}</small>`:''}</div>`).join('')}</div>`};
 function cuentaAtras(d){const[h,m]=(hora(d)||'00:00').split(':').map(Number),t=new Date(d);t.setHours(h,m,0,0);const min=Math.round((t-new Date())/60000);
   if(min<=0)return 'En curso';const dd=Math.floor(min/1440),hh=Math.floor(min%1440/60),mm=min%60;
   return 'Empieza en '+(dd?dd+' d ':'')+(dd||hh?hh+' h ':'')+(dd?'':mm+' min')}
@@ -427,17 +434,17 @@ function renderPc(){
   const prox=semana(0).concat(semana(1)).find(d=>d>=t0&&!acabado(d));
   const nombres=(k,r)=>{const l=list(k,r);return l.length?l.map(esc).join(', '):'⚠️ Falta gente'};
   const hero=prox?(()=>{const k=key(prox),hoy=k===key(ahora);return `<section class="pchero"><div class="lab">${hoy?'Hoy hay culto':'Próximo culto'}</div>
-    <div class="dia">${NDIA[prox.getDay()]}<br>${fmt(prox)} · ${esc(hora(prox)||'')}</div><div class="cuenta">⏱️ ${cuentaAtras(prox)}</div>
+    <div class="dia">${NDIA[prox.getDay()]}<br>${fmt(prox)} · ${esc(hora(prox)||'')}</div>${evHtml(k,true)}<div class="cuenta">⏱️ ${cuentaAtras(prox)}</div>
     ${ROLES.map(([r,n])=>`<div class="rol${list(k,r).length?' ok':''}"><h4>${r==='p'?'🎥':'🔊'} ${n}</h4><div class="ns">${nombres(k,r)}</div></div>`).join('')}</section>`})():'<section class="pchero"><div class="lab">Sin cultos próximos</div></section>';
   const m=lunes(pcWeek),dom=new Date(m);dom.setDate(m.getDate()+6);let cub=0,tot=0;
   const cards=semana(pcWeek).map(d=>{const k=key(d),fin=acabado(d),hoy=k===key(ahora);
     const slot=(r,n)=>{const l=list(k,r);if(!fin){tot++;if(l.length)cub++}
       return `<div class="pcslot${l.length?' ok':''}"><h5>${r==='p'?'🎥':'🔊'} ${n}</h5><div>${l.length?l.map(x=>`<span class="pcn">${esc(x)}</span>`).join(''):'<span class="pcf">⚠️ Falta gente</span>'}</div>${fin?'':`<button class="pcadd" data-otro="${k}|${r}">+ Apuntar</button>`}</div>`};
-    return `<div class="pccard${hoy?' hoy':''}${fin?' fin':''}"><div class="cd"><b>${NDIA[d.getDay()]}</b>${hoy?'<em>HOY</em>':fin?'<span>Finalizado</span>':''}</div><div class="cd"><span>${fmt(d)}</span><span>${esc(hora(d)||'')}</span></div>${ROLES.map(([r,n])=>slot(r,n)).join('')}</div>`}).join('');
+    return `<div class="pccard${hoy?' hoy':''}${fin?' fin':''}"><div class="cd"><b>${NDIA[d.getDay()]}</b>${hoy?'<em>HOY</em>':fin?'<span>Finalizado</span>':''}</div><div class="cd"><span>${fmt(d)}</span><span>${esc(hora(d)||'')}</span></div>${evHtml(k)}${ROLES.map(([r,n])=>slot(r,n)).join('')}</div>`}).join('');
   $('#list').innerHTML=`<div class="pcgrid">${hero}<section class="pcweek">
     <div class="pcwh"><button id="pcPrev" aria-label="Semana anterior" ${pcWeek===0?'disabled':''}>‹</button><h2>${pcWeek===0?'Esta semana':pcWeek===1?'Semana que viene':'Semana del '+fmt(m)}<span>${fmt(m)} – ${fmt(dom)}</span></h2><button id="pcNext" aria-label="Semana siguiente" ${pcWeek>=7?'disabled':''}>›</button></div>
     <div class="pcres"><span><b>${cub}</b> de <b>${tot}</b> puestos cubiertos</span><div class="pcbar"><i style="width:${tot?Math.round(cub/tot*100):0}%"></i></div></div>
-    <div class="pccards">${cards}</div></section></div>`}
+    <div class="pccards">${cards}</div>${calAviso==='privado'?'<p class="uvac">📅 Para ver aquí los eventos del Google Calendar, haz público el calendario (Configuración → Permisos de acceso → «Poner a disposición del público»).</p>':''}</section></div>`;cargarCalEv()}
 $('#list').addEventListener('click',e=>{const b=e.target.closest('#pcPrev,#pcNext');if(!b)return;pcWeek=Math.max(0,Math.min(7,pcWeek+(b.id==='pcNext'?1:-1)));renderPc()});
 function renderList(){if(usuario&&usuario.soloPc){renderPc();return}
   let h='',n=0;const today=key(new Date()),m=lunes(week),dom=new Date(m);dom.setDate(m.getDate()+6);

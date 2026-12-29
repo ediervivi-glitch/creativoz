@@ -1,5 +1,6 @@
 // CreatiVoz · Proyección y sonido: cuentas del equipo y apuntes, guardados en Netlify Blobs
 import crypto from "node:crypto";
+import { parseICS } from "../lib/ical.mjs";
 import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido, cerrarEnMoviles, inicioCulto } from "../lib/comun.mjs";
 
 const vacio = () => ({ horas: { "0": "11:00", "2": "20:00", "4": "20:00", "6": "19:00" }, disp: {}, tel: {} });
@@ -150,6 +151,26 @@ export default async (req) => {
 
     if (ruta === "yo") return json({ ok: true, usuario: publico(yo) });
 
+    // Eventos del Google Calendar de la iglesia, por día (se guardan 10 minutos)
+    if (ruta === "cal-eventos") {
+      const c = (await store().get("config", { type: "json" })) || {};
+      const cid = c.calendario === undefined ? "proyeccionysonido2025@gmail.com" : c.calendario;
+      if (!cid) return json({ ok: true, eventos: {}, aviso: "sin-calendario" });
+      const cache = await store().get("calcache", { type: "json" });
+      if (cache && cache.cid === cid && Date.now() - cache.t < 10 * 60e3) return json({ ok: true, eventos: cache.eventos || {}, aviso: cache.aviso || "" });
+      const hoy = new Date(), desde = new Date(hoy - 7 * 864e5).toISOString().slice(0, 10), hasta = new Date(+hoy + 70 * 864e5).toISOString().slice(0, 10);
+      let eventos = {}, aviso = "";
+      try {
+        const r = await fetch(`https://calendar.google.com/calendar/ical/${encodeURIComponent(cid)}/public/basic.ics`, { signal: AbortSignal.timeout(8000) });
+        const txt = r.ok ? await r.text() : "";
+        if (!r.ok || !txt.includes("BEGIN:VCALENDAR")) aviso = "privado";
+        else eventos = parseICS(txt, desde, hasta);
+      } catch (e) { aviso = "error"; }
+      if (aviso === "error" && cache && cache.cid === cid) return json({ ok: true, eventos: cache.eventos || {}, aviso: "" });
+      await store().setJSON("calcache", { t: Date.now(), cid, eventos, aviso });
+      return json({ ok: true, eventos, aviso });
+    }
+
     // Calendario de Google de la iglesia (se ve en la cuenta del ordenador)
     if (ruta === "calendario") {
       if (!yo.soloPc && !esAdmin(yo)) return fallo("Solo disponible en la cuenta del ordenador.", 403);
@@ -168,6 +189,7 @@ export default async (req) => {
       if (url && !cid) return fallo("No encuentro el calendario en ese enlace. Usa el «Código para insertar» o la «URL pública» del calendario.");
       if (/^[A-Za-z0-9+/=_-]{20,}$/.test(cid) && !cid.includes("@")) { try { const d = Buffer.from(cid, "base64").toString("utf8"); if (d.includes("@")) cid = d; } catch (e) {} }
       await modificar("config", () => ({}), (c) => { c.calendario = cid; });
+      try { await store().delete("calcache"); } catch (e) {}
       return json({ ok: true, url: cid });
     }
 
