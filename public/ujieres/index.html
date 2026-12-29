@@ -42,28 +42,8 @@ small{color:var(--mut);font-size:13px}
 
   <form id="f" novalidate>
     <label for="nombre">Nombre y apellidos *</label>
-    <input id="nombre" autocomplete="off" required>
-    <label for="tel">Teléfono</label>
-    <input id="tel" type="tel" inputmode="tel" autocomplete="off" placeholder="612 345 678">
-    <label for="email">Correo electrónico</label>
-    <input id="email" type="email" inputmode="email" autocomplete="off" placeholder="nombre@correo.com">
-    <small>Hace falta al menos el teléfono o el correo.</small>
-    <label for="como">¿Cómo nos conoció?</label>
-    <select id="como">
-      <option value="">— Elegir —</option>
-      <option>Invitado por un familiar o amigo</option>
-      <option>Redes sociales</option>
-      <option>Pasaba por aquí</option>
-      <option>Internet / Google</option>
-      <option>Evento de la iglesia</option>
-      <option>Otro</option>
-    </select>
-    <label for="notas">Notas</label>
-    <textarea id="notas" placeholder="Petición de oración, si viene con niños, si quiere que le llamen…"></textarea>
-    <label for="ujier">Tu nombre (ujier)</label>
-    <input id="ujier" autocomplete="name">
+    <input id="nombre" autocomplete="off" required placeholder="Ej.: Laura Gómez">
     <div class="trampa" aria-hidden="true"><label for="web">Web</label><input id="web" tabindex="-1" autocomplete="off"></div>
-    <label class="chk"><input type="checkbox" id="consiente"> La persona acepta que la iglesia guarde estos datos y la contacte para darle la bienvenida.</label>
     <div class="err" id="err" role="alert"></div>
     <button type="submit" id="enviar">Registrar visita</button>
   </form>
@@ -76,23 +56,18 @@ small{color:var(--mut);font-size:13px}
 </main>
 <script>
 const $=s=>document.querySelector(s);
-try{$('#ujier').value=localStorage.getItem('cv-ujier')||''}catch(e){}
 const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();$('#err').textContent='';
-  const d={nombre:$('#nombre').value.trim(),tel:$('#tel').value.trim(),email:$('#email').value.trim(),como:$('#como').value,
-    notas:$('#notas').value.trim(),ujier:$('#ujier').value.trim(),consiente:$('#consiente').checked,web:$('#web').value,culto:hoy};
+  const d={nombre:$('#nombre').value.trim(),web:$('#web').value,culto:hoy};
   if(d.nombre.length<2){$('#err').textContent='Escribe el nombre de la persona.';$('#nombre').focus();return}
-  if(!d.tel&&!d.email){$('#err').textContent='Escribe un teléfono o un correo para poder contactarla.';$('#tel').focus();return}
-  if(!d.consiente){$('#err').textContent='Marca la casilla: la persona debe aceptar que la contactemos.';return}
   $('#enviar').disabled=true;$('#enviar').textContent='Enviando…';
   try{const r=await fetch('/api/ujieres/visita',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});
     const j=await r.json();if(!j.ok)throw new Error(j.error||'Error');
-    try{localStorage.setItem('cv-ujier',d.ujier)}catch(x){}
     $('#okn').textContent=d.nombre;$('#f').hidden=true;$('#ok').hidden=false;window.scrollTo(0,0)}
   catch(x){$('#err').textContent=x.message==='Failed to fetch'?'Sin conexión. Inténtalo de nuevo.':x.message}
   $('#enviar').disabled=false;$('#enviar').textContent='Registrar visita'});
-$('#otra').addEventListener('click',()=>{['nombre','tel','email','notas'].forEach(i=>$('#'+i).value='');$('#como').value='';$('#consiente').checked=false;$('#ok').hidden=true;$('#f').hidden=false;$('#nombre').focus()});
+$('#otra').addEventListener('click',()=>{$('#nombre').value='';$('#ok').hidden=true;$('#f').hidden=false;$('#nombre').focus()});
 </script>
 </body>
 </html>

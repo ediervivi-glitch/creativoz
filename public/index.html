@@ -466,27 +466,24 @@ function setTab(t){pcTab=t;document.querySelectorAll('#pctabs button').forEach(b
   $('#list').hidden=t!=='cuadrante';$('#ujv').hidden=t!=='ujieres';if(t==='ujieres')cargarVisitas()}
 $('#pctabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
 async function cargarVisitas(){if(!usuario||!usuario.soloPc)return;try{visitas=(await req('ujieres/visitas')).visitas||[];renderUj()}catch(e){$('#ujv').innerHTML='<p class="uvac">No se pudieron cargar las visitas.</p>'}}
-function renderUj(){const q=lc(norm(($('#ujq')&&$('#ujq').value)||'')),solo=$('#ujp')&&$('#ujp').checked;
+function renderUj(){const q=lc(norm(($('#ujq')&&$('#ujq').value)||''));
   const mes=new Date();mes.setDate(1);mes.setHours(0,0,0,0);
-  const l=visitas.filter(v=>(!q||lc(v.nombre+' '+v.tel+' '+v.email+' '+v.como+' '+v.ujier).includes(q))&&(!solo||!v.contactado));
+  const l=visitas.filter(v=>!q||lc(v.nombre).includes(q));
   const url=location.origin+'/ujieres';
-  const fila=v=>{const d=new Date(v.t),wa=v.tel?`https://wa.me/${esc(v.tel.replace('+',''))}`:'';
-    return `<tr class="${v.contactado?'hecho':''}"><td>${d.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}<small>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></td>
-      <td><b>${esc(v.nombre)}</b>${v.notas?`<small>${esc(v.notas)}</small>`:''}</td>
-      <td>${v.tel?`${esc(v.tel)} <a class="wa" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}${v.email?`<small><a href="mailto:${esc(v.email)}">${esc(v.email)}</a></small>`:''}</td>
-      <td>${esc(v.como||'—')}</td><td>${esc(v.ujier||'—')}</td>
-      <td class="uja"><button data-vac="contactado|${v.id}">${v.contactado?'✅ Contactado':'Marcar contactado'}</button><button data-vac="borrar|${v.id}" aria-label="Borrar">🗑️</button></td></tr>`};
+  const fila=v=>{const d=new Date(v.t);
+    return `<tr><td>${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}<small>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></td>
+      <td><b>${esc(v.nombre)}</b></td><td class="uja"><button data-vac="borrar|${v.id}" aria-label="Borrar">🗑️</button></td></tr>`};
   if(!$('#ujq'))$('#ujv').innerHTML=`<div class="ujhead"><div><h2>🙋 Ujieres · Visitas nuevas</h2><p class="uvac">Datos recogidos en el formulario de ujieres: <a href="${url}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//,''))}</a> <button id="ujcopy">Copiar enlace</button></p></div><div class="ujstats" id="ujstats"></div></div>
-    <div class="ujtools"><input id="ujq" type="search" placeholder="Buscar nombre, teléfono, ujier…"><label><input type="checkbox" id="ujp"> Solo sin contactar</label><button id="ujcsv">⬇️ Descargar (CSV)</button><button id="ujrel">🔄 Actualizar</button></div>
+    <div class="ujtools"><input id="ujq" type="search" placeholder="Buscar por nombre…"><button id="ujcsv">⬇️ Descargar (CSV)</button><button id="ujrel">🔄 Actualizar</button></div>
     <div id="ujtab"></div>`;
-  $('#ujstats').innerHTML=`<span><b>${visitas.length}</b> en total</span><span><b>${visitas.filter(v=>v.t>=mes.getTime()).length}</b> este mes</span><span><b>${visitas.filter(v=>!v.contactado).length}</b> sin contactar</span>`;
-  $('#ujtab').innerHTML=l.length?`<table class="ujt"><thead><tr><th>Fecha</th><th>Nombre</th><th>Contacto</th><th>Cómo nos conoció</th><th>Ujier</th><th></th></tr></thead><tbody>${l.map(fila).join('')}</tbody></table>`:'<p class="uvac">Todavía no hay visitas registradas.</p>'}
+  $('#ujstats').innerHTML=`<span><b>${visitas.length}</b> en total</span><span><b>${visitas.filter(v=>v.t>=mes.getTime()).length}</b> este mes</span>`;
+  $('#ujtab').innerHTML=l.length?`<table class="ujt"><thead><tr><th>Fecha</th><th>Nombre y apellidos</th><th></th></tr></thead><tbody>${l.map(fila).join('')}</tbody></table>`:'<p class="uvac">Todavía no hay visitas registradas.</p>'}
 $('#ujv').addEventListener('input',e=>{if(e.target.id==='ujq')renderUj()});
 $('#ujv').addEventListener('change',e=>{if(e.target.id==='ujp')renderUj()});
 $('#ujv').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='ujrel')return cargarVisitas();
   if(b.id==='ujcopy'){try{await navigator.clipboard.writeText(location.origin+'/ujieres');toast('Enlace copiado')}catch(x){}return}
-  if(b.id==='ujcsv'){const c=s=>'"'+String(s||'').replace(/"/g,'""')+'"',rows=[['Fecha','Nombre','Teléfono','Email','Cómo nos conoció','Notas','Ujier','Contactado']].concat(visitas.map(v=>[new Date(v.t).toLocaleString('es-ES'),v.nombre,v.tel,v.email,v.como,v.notas,v.ujier,v.contactado?'Sí':'No']));
+  if(b.id==='ujcsv'){const c=s=>'"'+String(s||'').replace(/"/g,'""')+'"',rows=[['Fecha','Nombre y apellidos']].concat(visitas.map(v=>[new Date(v.t).toLocaleString('es-ES'),v.nombre]));
     const blob=new Blob(['\ufeff'+rows.map(r=>r.map(c).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='visitas-ujieres.csv';a.click();return}
   if(b.dataset.vac){const[accion,id]=b.dataset.vac.split('|');if(accion==='borrar'&&!confirm('¿Borrar esta visita?'))return;
     try{await req('ujieres/visitas',{accion,id});cargarVisitas()}catch(x){toast(x.message)}}});

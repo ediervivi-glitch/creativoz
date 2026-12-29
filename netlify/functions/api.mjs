@@ -85,11 +85,9 @@ export default async (req) => {
     if (ruta === "ujieres/visita" && req.method === "POST") {
       if (body.web) return json({ ok: true }); // campo trampa contra spam
       const txt = (v, n) => String(v || "").trim().replace(/\s+/g, " ").slice(0, n);
-      const nombre = txt(body.nombre, 80), tel = movil(body.tel) || String(body.tel || "").replace(/\D/g, "").slice(0, 15), email = txt(body.email, 120);
-      if (nombre.length < 2) return fallo("Escribe el nombre de la persona.");
-      if (!tel && !email) return fallo("Escribe un teléfono o un correo para poder contactarla.");
-      if (!body.consiente) return fallo("Hace falta que la persona acepte que la contactemos.");
-      const v = { id: crypto.randomBytes(6).toString("hex"), t: Date.now(), nombre, tel, email, como: txt(body.como, 60), notas: txt(body.notas, 500), ujier: txt(body.ujier, 60), culto: txt(body.culto, 10), contactado: false };
+      const nombre = txt(body.nombre, 80);
+      if (nombre.length < 2) return fallo("Escribe el nombre y apellidos de la persona.");
+      const v = { id: crypto.randomBytes(6).toString("hex"), t: Date.now(), nombre, culto: txt(body.culto, 10) };
       await modificar("visitas", () => [], (l) => { l.unshift(v); if (l.length > 3000) l.length = 3000; });
       return json({ ok: true });
     }
