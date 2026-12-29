@@ -150,6 +150,27 @@ export default async (req) => {
 
     if (ruta === "yo") return json({ ok: true, usuario: publico(yo) });
 
+    // Calendario de Google de la iglesia (se ve en la cuenta del ordenador)
+    if (ruta === "calendario") {
+      if (!yo.soloPc && !esAdmin(yo)) return fallo("Solo disponible en la cuenta del ordenador.", 403);
+      if (req.method === "GET") return json({ ok: true, url: ((await store().get("config", { type: "json" })) || {}).calendario || "" });
+      let url = String(body.url || "").trim();
+      const m = /src=["']([^"']+)["']/.exec(url); if (m) url = m[1];
+      url = url.replace(/&amp;/g, "&");
+      let cid = "";
+      if (/^[^\s/@]+@[^\s/@]+\.[a-z.]+$/i.test(url)) { cid = url; url = ""; }
+      if (url) try {
+        const u = new URL(url);
+        if (u.hostname !== "calendar.google.com") throw 0;
+        cid = u.searchParams.get("src") || u.searchParams.get("cid") || "";
+        if (!cid) { const p = /\/calendar\/(?:embed|ical)\/([^/]+)/.exec(u.pathname); if (p) cid = decodeURIComponent(p[1]); }
+      } catch (e) { if (url) return fallo("Pega el enlace o el código para insertar de Google Calendar."); }
+      if (url && !cid) return fallo("No encuentro el calendario en ese enlace. Usa el «Código para insertar» o la «URL pública» del calendario.");
+      if (/^[A-Za-z0-9+/=_-]{20,}$/.test(cid) && !cid.includes("@")) { try { const d = Buffer.from(cid, "base64").toString("utf8"); if (d.includes("@")) cid = d; } catch (e) {} }
+      await modificar("config", () => ({}), (c) => { c.calendario = cid; });
+      return json({ ok: true, url: cid });
+    }
+
     // Apartado «Ujieres»: solo para las cuentas de ordenador
     if (ruta === "ujieres/visitas") {
       if (!yo.soloPc) return fallo("Este apartado solo está disponible en la cuenta del ordenador.", 403);
