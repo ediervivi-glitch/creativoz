@@ -172,22 +172,40 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .pcbox[open]{display:grid;gap:4px}.pcbox label{font-size:14px;font-weight:600}
 .pcbox input{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)}
 .pcbox .pri{margin-top:8px}
-.pcmode .wnav,.pcmode #hoyw,.pcmode .rec{display:none!important}
-.pcmode main,.pcmode .top .in,.pcmode .ubar,.pcmode .pie{max-width:1400px}
-.pcmode .top{padding-top:18px;padding-bottom:14px}.pcmode .top .in{grid-template-columns:140px 1fr}
-.pcres{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:18px 0 10px;font-size:17px}.pcres b{color:var(--gold)}
-.pcbar{flex:1;min-width:200px;height:12px;border-radius:99px;background:#2c2c29;overflow:hidden}.pcbar i{display:block;height:100%;background:var(--ok)}
-.pct{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:17px}
-.pct thead th{text-align:left;color:var(--mut);font-weight:700;padding:6px 14px;font-size:15px}
-.pct td{background:var(--card);padding:12px 14px;vertical-align:top}.pct td:first-child{border-radius:12px 0 0 12px}.pct td:last-child{border-radius:0 12px 12px 0}
-.pct .pcw th{text-align:left;font-family:"Bebas Neue",Impact,sans-serif;font-size:26px;font-weight:400;padding:16px 4px 2px;color:var(--ink)}.pct .pcw span{font-family:Figtree,sans-serif;font-size:14px;color:var(--mut);margin-left:8px}
-.pcd b{font-size:19px}.pcd em{font-style:normal;background:var(--gold);color:#111;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:800;margin-left:6px}
-.pch{color:var(--mut);white-space:nowrap}
-.pct td.ok{border-left:4px solid var(--ok)}.pct td.no{border-left:4px solid var(--no)}
-.pcn{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 12px;margin:0 6px 6px 0;font-weight:600}
-.pcf{color:var(--no);font-weight:700;margin-right:8px}
-.pcadd{min-height:32px;font-size:13px;padding:0 10px;opacity:.75}.pcadd:hover{opacity:1}
-.pchoy td{box-shadow:inset 0 0 0 2px var(--gold)}
+.pcmode .wnav,.pcmode #hoyw,.pcmode .rec,.pcmode .top .next,.pcmode .top .sub{display:none!important}
+.pcmode main,.pcmode .ubar,.pcmode .pie{max-width:1500px}
+.pcmode .top{padding:12px max(3vw,16px);border-bottom:2px solid var(--gold)}
+.pcmode .top .in{max-width:1500px;display:flex;align-items:center;gap:18px}
+.pcmode .top .logo{width:64px;border-radius:12px;box-shadow:none}
+.pcmode .top .txt{flex:1}.pcmode .top h1{font-size:34px}
+.pcclock{text-align:right;font-family:"Bebas Neue",Impact,sans-serif;line-height:1}.pcclock b{font-size:44px;font-weight:400;color:var(--gold);display:block}.pcclock span{font-family:Figtree,sans-serif;font-size:15px;color:var(--mut)}
+.pcmode .ubar{padding-top:10px}
+.pcgrid{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:22px;margin-top:14px;align-items:start}
+@media(max-width:1000px){.pcgrid{grid-template-columns:1fr}}
+.pchero{background:linear-gradient(160deg,rgba(242,196,24,.16),rgba(28,28,26,.92) 55%);border:2px solid var(--gold);border-radius:22px;padding:22px;display:grid;gap:12px;position:sticky;top:14px}
+.pchero .lab{color:var(--gold);font-weight:800;letter-spacing:.5px;font-size:14px;text-transform:uppercase}
+.pchero .dia{font-family:"Bebas Neue",Impact,sans-serif;font-size:52px;line-height:.95}
+.pchero .cuenta{font-size:17px;color:var(--ink);background:rgba(0,0,0,.35);border-radius:12px;padding:8px 12px}
+.pchero .rol{background:rgba(0,0,0,.35);border-radius:14px;padding:12px;border-left:5px solid var(--no)}.pchero .rol.ok{border-left-color:var(--ok)}
+.pchero .rol h4{margin:0 0 6px;font-size:15px;font-family:inherit;color:var(--mut)}
+.pchero .rol .ns{font-size:20px;font-weight:700}
+.pcweek{display:grid;gap:12px}
+.pcwh{display:flex;align-items:center;gap:12px}.pcwh h2{margin:0;font-size:32px;flex:1}.pcwh h2 span{font-family:Figtree,sans-serif;font-size:15px;color:var(--mut);margin-left:10px}
+.pcwh button{width:46px;padding:0;font-size:24px}.pcwh button:disabled{opacity:.3}
+.pcres{display:flex;align-items:center;gap:14px;font-size:15px;color:var(--mut)}.pcres b{color:var(--gold)}
+.pcbar{flex:1;height:10px;border-radius:99px;background:#2c2c29;overflow:hidden}.pcbar i{display:block;height:100%;background:var(--ok)}
+.pccards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1200px){.pccards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pccard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:10px;align-content:start}
+.pccard.hoy{border:2px solid var(--gold)}.pccard.fin{opacity:.45}
+.pccard .cd{display:flex;justify-content:space-between;align-items:baseline}
+.pccard .cd b{font-family:"Bebas Neue",Impact,sans-serif;font-size:30px;font-weight:400}.pccard .cd span{color:var(--mut)}
+.pccard em{font-style:normal;background:var(--gold);color:#111;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:800}
+.pcslot{border-radius:12px;padding:10px;background:var(--bg);border-left:4px solid var(--no);display:grid;gap:6px}.pcslot.ok{border-left-color:var(--ok)}
+.pcslot h5{margin:0;font-size:13px;color:var(--mut);font-weight:700}
+.pcn{display:inline-block;background:#1f1f1c;border:1px solid var(--line);border-radius:99px;padding:3px 10px;margin:0 4px 4px 0;font-weight:600;font-size:15px}
+.pcf{color:var(--no);font-weight:700;font-size:15px}
+.pcadd{min-height:32px;font-size:13px;padding:0 10px;justify-self:start}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -376,15 +394,29 @@ function roleBox(k,r,n,done){
   ${done?'':`<div class="ra">${mine&&!esAdm()?'<button class="yo on" disabled>✓ Apuntado</button>':`<button class="yo${mine?' on':''}" data-yo="${k}|${r}">${mine?'Ya no puedo':'Me apunto'}</button>`}<button data-otro="${k}|${r}">+ Otra persona</button></div>`}</div>`;
 }
 // Vista de ordenador (cuentas «solo PC»): cuadrante de las próximas 4 semanas en pantalla grande
-function renderPc(){const filas=[];let cub=0,tot=0;
-  for(let w=0;w<4;w++){const m=lunes(w),dom=new Date(m);dom.setDate(m.getDate()+6);const ds=semana(w).filter(d=>!acabado(d));if(!ds.length)continue;
-    filas.push(`<tr class="pcw"><th colspan="4">${w===0?'Esta semana':w===1?'Semana que viene':'Semana del '+fmt(m)} <span>${fmt(m)} – ${fmt(dom)}</span></th></tr>`);
-    for(const d of ds){const k=key(d),hoy=k===key(new Date());
-      const celda=r=>{const l=list(k,r);tot++;if(l.length)cub++;
-        return `<td class="${l.length?'ok':'no'}">${l.length?l.map(x=>`<span class="pcn">${esc(x)}</span>`).join(''):'<span class="pcf">⚠️ Falta gente</span>'}<button class="pcadd" data-otro="${k}|${r}">+ Apuntar</button></td>`};
-      filas.push(`<tr${hoy?' class="pchoy"':''}><td class="pcd"><b>${NDIA[d.getDay()]}</b> ${fmt(d)}${hoy?' <em>HOY</em>':''}</td><td class="pch">${esc(hora(d)||'—')}</td>${celda('p')}${celda('s')}</tr>`)}}
-  $('#list').innerHTML=`<div class="pcres"><div><b>${cub}</b> de <b>${tot}</b> puestos cubiertos en las próximas 4 semanas</div><div class="pcbar"><i style="width:${tot?Math.round(cub/tot*100):0}%"></i></div></div>
-    <table class="pct"><thead><tr><th>Culto</th><th>Hora</th><th>🎥 Proyección</th><th>🔊 Sonido</th></tr></thead><tbody>${filas.join('')||'<tr><td colspan="4">No hay cultos próximos.</td></tr>'}</tbody></table>`}
+let pcWeek=0;
+function cuentaAtras(d){const[h,m]=(hora(d)||'00:00').split(':').map(Number),t=new Date(d);t.setHours(h,m,0,0);const min=Math.round((t-new Date())/60000);
+  if(min<=0)return 'En curso';const dd=Math.floor(min/1440),hh=Math.floor(min%1440/60),mm=min%60;
+  return 'Empieza en '+(dd?dd+' d ':'')+(dd||hh?hh+' h ':'')+(dd?'':mm+' min')}
+function renderPc(){
+  const ahora=new Date();if(!$('.pcclock')){const c=document.createElement('div');c.className='pcclock';$('.top .in').appendChild(c)}
+  $('.pcclock').innerHTML=`<b>${ahora.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</b><span>${NDIA[ahora.getDay()]} ${fmt(ahora)}</span>`;
+  const t0=new Date();t0.setHours(0,0,0,0);
+  const prox=semana(0).concat(semana(1)).find(d=>d>=t0&&!acabado(d));
+  const nombres=(k,r)=>{const l=list(k,r);return l.length?l.map(esc).join(', '):'⚠️ Falta gente'};
+  const hero=prox?(()=>{const k=key(prox),hoy=k===key(ahora);return `<section class="pchero"><div class="lab">${hoy?'Hoy hay culto':'Próximo culto'}</div>
+    <div class="dia">${NDIA[prox.getDay()]}<br>${fmt(prox)} · ${esc(hora(prox)||'')}</div><div class="cuenta">⏱️ ${cuentaAtras(prox)}</div>
+    ${ROLES.map(([r,n])=>`<div class="rol${list(k,r).length?' ok':''}"><h4>${r==='p'?'🎥':'🔊'} ${n}</h4><div class="ns">${nombres(k,r)}</div></div>`).join('')}</section>`})():'<section class="pchero"><div class="lab">Sin cultos próximos</div></section>';
+  const m=lunes(pcWeek),dom=new Date(m);dom.setDate(m.getDate()+6);let cub=0,tot=0;
+  const cards=semana(pcWeek).map(d=>{const k=key(d),fin=acabado(d),hoy=k===key(ahora);
+    const slot=(r,n)=>{const l=list(k,r);if(!fin){tot++;if(l.length)cub++}
+      return `<div class="pcslot${l.length?' ok':''}"><h5>${r==='p'?'🎥':'🔊'} ${n}</h5><div>${l.length?l.map(x=>`<span class="pcn">${esc(x)}</span>`).join(''):'<span class="pcf">⚠️ Falta gente</span>'}</div>${fin?'':`<button class="pcadd" data-otro="${k}|${r}">+ Apuntar</button>`}</div>`};
+    return `<div class="pccard${hoy?' hoy':''}${fin?' fin':''}"><div class="cd"><b>${NDIA[d.getDay()]}</b>${hoy?'<em>HOY</em>':fin?'<span>Finalizado</span>':''}</div><div class="cd"><span>${fmt(d)}</span><span>${esc(hora(d)||'')}</span></div>${ROLES.map(([r,n])=>slot(r,n)).join('')}</div>`}).join('');
+  $('#list').innerHTML=`<div class="pcgrid">${hero}<section class="pcweek">
+    <div class="pcwh"><button id="pcPrev" aria-label="Semana anterior" ${pcWeek===0?'disabled':''}>‹</button><h2>${pcWeek===0?'Esta semana':pcWeek===1?'Semana que viene':'Semana del '+fmt(m)}<span>${fmt(m)} – ${fmt(dom)}</span></h2><button id="pcNext" aria-label="Semana siguiente" ${pcWeek>=7?'disabled':''}>›</button></div>
+    <div class="pcres"><span><b>${cub}</b> de <b>${tot}</b> puestos cubiertos</span><div class="pcbar"><i style="width:${tot?Math.round(cub/tot*100):0}%"></i></div></div>
+    <div class="pccards">${cards}</div></section></div>`}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('#pcPrev,#pcNext');if(!b)return;pcWeek=Math.max(0,Math.min(7,pcWeek+(b.id==='pcNext'?1:-1)));renderPc()});
 function renderList(){if(usuario&&usuario.soloPc){renderPc();return}
   let h='',n=0;const today=key(new Date()),m=lunes(week),dom=new Date(m);dom.setDate(m.getDate()+6);
   $('#wtit').textContent=week===0?'Esta semana':week===1?'Semana que viene':'Semana del '+fmt(m);
@@ -561,7 +593,7 @@ $('#fRes').addEventListener('submit',async e=>{e.preventDefault();
     tab(false);verAuth(true,'Contraseña cambiada. Podrás entrar cuando el administrador apruebe tu cuenta.',true)}
   catch(x){verAuth(true,x.message)}});
 $('#tEntrar').addEventListener('click',()=>tab(false));$('#tReg').addEventListener('click',()=>tab(true));
-function salir(caducada){document.body.classList.remove('pcmode');if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;$('#equipo').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
+function salir(caducada){document.body.classList.remove('pcmode');if($('.pcclock'))$('.pcclock').remove();if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;$('#equipo').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
   state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
 async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();document.body.classList.toggle('pcmode',!!usuario.soloPc);
   $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="campana" aria-label="Avisos">🔔<span id="cnum" hidden></span></button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;

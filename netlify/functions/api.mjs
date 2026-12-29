@@ -145,7 +145,7 @@ export default async (req) => {
     }
     if (ruta === "equipo") {
       const us = (await store().get("usuarios", { type: "json" })) || {};
-      const nombres = Object.values(us).filter((u) => u.estado === "aprobado" || ADMINS.includes(u.tel)).map((u) => u.nombre).sort((a, b) => a.localeCompare(b, "es"));
+      const nombres = Object.values(us).filter((u) => !u.soloPc && (u.estado === "aprobado" || ADMINS.includes(u.tel))).map((u) => u.nombre).sort((a, b) => a.localeCompare(b, "es"));
       return json({ ok: true, nombres });
     }
     if (ruta === "buzon") {
