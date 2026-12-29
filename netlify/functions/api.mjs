@@ -270,6 +270,27 @@ export default async (req) => {
         return json({ ok: true });
       }
       const tel = /[a-z]/i.test(String(body.tel || "")) ? nombreUsuario(body.tel) : movil(body.tel);
+      // Corregir el nombre de una persona registrada (también en sus apuntes)
+      if (acc === "renombrar") {
+        const nuevo = limpiaNombre(body.nombre);
+        if (nuevo.split(" ").filter((w) => w.replace(/[^\p{L}0-9]/gu, "").length >= 2).length < 1 || nuevo.length < 2) return fallo("Escribe el nombre correctamente.");
+        let viejo = "";
+        const r = await modificar("usuarios", () => ({}), (us) => {
+          const u = us[tel]; if (!u) return { noGuardar: true, error: "No existe ese usuario." };
+          if (Object.values(us).some((x) => x.tel !== tel && igual(x.nombre, nuevo))) return { noGuardar: true, error: "Ya hay otra persona con ese nombre." };
+          viejo = u.nombre; u.nombre = nuevo; return {};
+        });
+        if (r.error) return fallo(r.error);
+        if (viejo && viejo !== nuevo) {
+          await modificar("estado", vacio, (s) => {
+            arreglar(s);
+            for (const k of Object.keys(s.disp)) for (const ro of ["p", "s"]) s.disp[k][ro] = (s.disp[k][ro] || []).map((x) => (igual(x, viejo) ? nuevo : x));
+            const t = s.tel[viejo.toLowerCase()]; if (t) { delete s.tel[viejo.toLowerCase()]; s.tel[nuevo.toLowerCase()] = t; }
+            return s;
+          });
+        }
+        return json({ ok: true });
+      }
       if (acc === "desbloquear") {
         await modificar("bloqueados", () => ({}), (bl) => { delete bl[tel]; });
         return json({ ok: true });

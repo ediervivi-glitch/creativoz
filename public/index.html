@@ -731,7 +731,7 @@ function renderUsuarios(){if(!udata)return;const{us,bl}=udata,q=lc(norm($('#ubus
     ${bt?`<div class="ub">${bt}</div>`:''}</div>`};
   const P=pend.filter(pasa),O=ok.filter(pasa),B=bl.filter(x=>pasa({nombre:x.nombre||'',tel:x.tel}));
   $('#ulist').innerHTML=(pend.length?'<h4 class="usec pend">Pendientes de aprobar ('+P.length+')</h4>'+(P.map(u=>tarjeta(u,`<button class="pri" data-ua="aprobar|${u.tel}">Aprobar</button><button data-ua="borrar|${u.tel}">Rechazar</button>`)).join('')||'<p class="uvac">Ninguno coincide.</p>'):'<p class="uvac">No hay solicitudes pendientes.</p>')+
-    '<h4 class="usec">Equipo ('+O.length+')</h4>'+(O.map(u=>tarjeta(u,u.tel===usuario.tel?'':u.fijo?`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button>`:`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button><button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`)).join('')||'<p class="uvac">Ninguno coincide.</p>')+
+    '<h4 class="usec">Equipo ('+O.length+')</h4>'+(O.map(u=>tarjeta(u,`<button data-ua="renombrar|${u.tel}">✏️ Editar nombre</button>`+(u.tel===usuario.tel?'':u.fijo?`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button>`:`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button><button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`))).join('')||'<p class="uvac">Ninguno coincide.</p>')+
     (bl.length?'<h4 class="usec">Números bloqueados ('+B.length+')</h4>'+B.map(x=>`<div class="ucard"><div class="un"><b>${esc(x.nombre||'Sin nombre')}</b></div><div class="ui">📱 +${esc(x.tel)} · eliminado el ${fCorta(x.t)}</div><div class="ub"><button data-ua="desbloquear|${x.tel}">Desbloquear</button></div></div>`).join(''):'')}
 function abrirUsuarios(){$('#uv').classList.add('on');renderUsuarios();cargarUsuarios()}
 async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
@@ -744,6 +744,9 @@ async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
   catch(e){}}
 $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b)return;const[accion,tel]=b.dataset.ua.split('|');
   if(accion==='borrar'&&!confirm('¿Seguro? La cuenta se eliminará y ese número no podrá volver a registrarse (podrás desbloquearlo después).'))return;
+  if(accion==='renombrar'){const u=(udata&&udata.us||[]).find(x=>x.tel===tel);const n=prompt('Corrige el nombre y apellidos:',u?u.nombre:'');if(n===null)return;
+    if(norm(n).length<2){toast('Escribe un nombre válido.');return}
+    try{await req('usuarios',{accion,tel,nombre:norm(n)});toast('Nombre actualizado');if(tel===usuario.tel){usuario.nombre=norm(n);ponUsuario();$('#ubar b').textContent=usuario.nombre}await pull();cargarUsuarios();cargarEquipo()}catch(x){toast(x.message)}return}
   if(accion==='codigo'){try{const j=await req('usuarios',{accion,tel});const nom=j.nombre.split(' ')[0];
       const txt=`Hola ${nom}, tu código para restablecer la contraseña de CreatiVoz es: ${j.codigo}\n\nAbre ${location.origin}, pulsa «¿Olvidaste tu contraseña?» y escribe tu móvil, este código y una contraseña nueva. Caduca en 24 horas.`;
       $('#cdn').textContent='Para '+j.nombre;$('#cdc').textContent=j.codigo;$('#cdw').href='https://wa.me/'+j.tel+'?text='+encodeURIComponent(txt);$('#cdv').classList.add('on')}catch(x){toast(x.message)}return}
@@ -751,7 +754,8 @@ $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-u
 async function cargar(){
   try{const srv=await api();base=cp(srv);state=cp(srv);renderHrs();render();status('');if(pending){pending=false;push()}}
   catch(e){if(e.message!=='sesion'){status('Sin conexión. Se reintentará.');setTimeout(cargar,20000)}}}
-setInterval(()=>{if(usuario){pull();cargarBuzon();if(usuario.admin)cargarUsuarios()}},30000);
+async function refrescarYo(){try{const j=await req('yo');if(j.usuario&&j.usuario.nombre!==usuario.nombre){usuario.nombre=j.usuario.nombre;ponUsuario();if($('#ubar b'))$('#ubar b').textContent=usuario.nombre;render()}}catch(e){}}
+setInterval(()=>{if(usuario){pull();cargarBuzon();refrescarYo();if(usuario.admin)cargarUsuarios()}},30000);
 setInterval(()=>{if(usuario){comprobarVersion();cargarEquipo()}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario){pull();cargarBuzon();comprobarVersion();limpiarNotis()}});
 (async()=>{
