@@ -153,7 +153,7 @@ export default async (req) => {
     // Calendario de Google de la iglesia (se ve en la cuenta del ordenador)
     if (ruta === "calendario") {
       if (!yo.soloPc && !esAdmin(yo)) return fallo("Solo disponible en la cuenta del ordenador.", 403);
-      if (req.method === "GET") return json({ ok: true, url: ((await store().get("config", { type: "json" })) || {}).calendario || "" });
+      if (req.method === "GET") { const c = (await store().get("config", { type: "json" })) || {}; return json({ ok: true, url: c.calendario === undefined ? "proyeccionysonido2025@gmail.com" : c.calendario }); }
       let url = String(body.url || "").trim();
       const m = /src=["']([^"']+)["']/.exec(url); if (m) url = m[1];
       url = url.replace(/&amp;/g, "&");
