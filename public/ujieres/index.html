@@ -29,6 +29,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 button{font:inherit;cursor:pointer;min-height:52px;border-radius:14px;border:0;background:var(--gold);color:#111;font-weight:800;font-size:17px;margin-top:12px}
 button.sec{background:transparent;color:var(--gold);border:1px solid var(--gold)}
 .err{color:var(--no);min-height:22px;font-size:15px}
+.hecho{color:var(--ok);font-weight:700;min-height:22px;font-size:15px}
 .ok{text-align:center}.ok h2{margin:0;font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;font-size:34px;color:var(--ok)}
 small{color:var(--mut);font-size:13px}
 </style>
@@ -45,14 +46,10 @@ small{color:var(--mut);font-size:13px}
     <input id="nombre" autocomplete="off" required placeholder="Ej.: Laura Gómez">
     <div class="trampa" aria-hidden="true"><label for="web">Web</label><input id="web" tabindex="-1" autocomplete="off"></div>
     <div class="err" id="err" role="alert"></div>
+    <div class="hecho" id="hecho" role="status"></div>
     <button type="submit" id="enviar">Registrar visita</button>
   </form>
 
-  <div class="ok" id="ok" hidden>
-    <h2>✅ ¡Visita registrada!</h2>
-    <p>Gracias por recibir a <b id="okn"></b>. Sus datos ya están en CreatiVoz.</p>
-    <button type="button" class="sec" id="otra">Registrar otra visita</button>
-  </div>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -64,10 +61,9 @@ $('#f').addEventListener('submit',async e=>{
   $('#enviar').disabled=true;$('#enviar').textContent='Enviando…';
   try{const r=await fetch('/api/ujieres/visita',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});
     const j=await r.json();if(!j.ok)throw new Error(j.error||'Error');
-    $('#okn').textContent=d.nombre;$('#f').hidden=true;$('#ok').hidden=false;window.scrollTo(0,0)}
+    $('#nombre').value='';$('#hecho').textContent='✅ '+d.nombre+' registrado/a correctamente.';clearTimeout(window.th);window.th=setTimeout(()=>$('#hecho').textContent='',4000);$('#nombre').focus()}
   catch(x){$('#err').textContent=x.message==='Failed to fetch'?'Sin conexión. Inténtalo de nuevo.':x.message}
   $('#enviar').disabled=false;$('#enviar').textContent='Registrar visita'});
-$('#otra').addEventListener('click',()=>{$('#nombre').value='';$('#ok').hidden=true;$('#f').hidden=false;$('#nombre').focus()});
 </script>
 </body>
 </html>
