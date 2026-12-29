@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ujieres · Visitas nuevas · CreatiVoz</title>
+<meta name="theme-color" content="#111111">
+<link rel="icon" href="/logo.jpg">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#111;--ink:#f4f4f2;--mut:#b5b5ae;--gold:#f2c418;--line:#3a3a36;--card:rgba(28,28,26,.92);--ok:#5fd19a;--no:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;background:linear-gradient(rgba(10,10,10,.86),rgba(10,10,10,.94)),url(/logo.jpg) center/cover fixed,#111}
+main{max-width:520px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+header img{width:64px;height:64px;border-radius:14px;object-fit:cover}
+h1{margin:0;font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;font-size:38px;line-height:1}
+h1 span{color:var(--gold)}
+header p{margin:2px 0 0;color:var(--mut);font-size:14px}
+form,.ok{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:8px}
+label{font-weight:600;font-size:15px;margin-top:6px}
+input,select,textarea{font:inherit;font-size:16px;color:inherit;width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#161614}
+textarea{min-height:80px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14px;color:var(--mut);margin-top:10px}
+.chk input{width:22px;min-height:22px;height:22px;margin-top:2px;flex:none}
+.trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+button{font:inherit;cursor:pointer;min-height:52px;border-radius:14px;border:0;background:var(--gold);color:#111;font-weight:800;font-size:17px;margin-top:12px}
+button.sec{background:transparent;color:var(--gold);border:1px solid var(--gold)}
+.err{color:var(--no);min-height:22px;font-size:15px}
+.ok{text-align:center}.ok h2{margin:0;font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;font-size:34px;color:var(--ok)}
+small{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/logo.jpg" alt="CreatiVoz Redes, IPUE Valencia Central">
+    <div><h1>Ujieres <span>·</span> Visitas</h1><p>Registro de personas que nos visitan por primera vez</p></div>
+  </header>
+
+  <form id="f" novalidate>
+    <label for="nombre">Nombre y apellidos *</label>
+    <input id="nombre" autocomplete="off" required>
+    <label for="tel">Teléfono</label>
+    <input id="tel" type="tel" inputmode="tel" autocomplete="off" placeholder="612 345 678">
+    <label for="email">Correo electrónico</label>
+    <input id="email" type="email" inputmode="email" autocomplete="off" placeholder="nombre@correo.com">
+    <small>Hace falta al menos el teléfono o el correo.</small>
+    <label for="como">¿Cómo nos conoció?</label>
+    <select id="como">
+      <option value="">— Elegir —</option>
+      <option>Invitado por un familiar o amigo</option>
+      <option>Redes sociales</option>
+      <option>Pasaba por aquí</option>
+      <option>Internet / Google</option>
+      <option>Evento de la iglesia</option>
+      <option>Otro</option>
+    </select>
+    <label for="notas">Notas</label>
+    <textarea id="notas" placeholder="Petición de oración, si viene con niños, si quiere que le llamen…"></textarea>
+    <label for="ujier">Tu nombre (ujier)</label>
+    <input id="ujier" autocomplete="name">
+    <div class="trampa" aria-hidden="true"><label for="web">Web</label><input id="web" tabindex="-1" autocomplete="off"></div>
+    <label class="chk"><input type="checkbox" id="consiente"> La persona acepta que la iglesia guarde estos datos y la contacte para darle la bienvenida.</label>
+    <div class="err" id="err" role="alert"></div>
+    <button type="submit" id="enviar">Registrar visita</button>
+  </form>
+
+  <div class="ok" id="ok" hidden>
+    <h2>✅ ¡Visita registrada!</h2>
+    <p>Gracias por recibir a <b id="okn"></b>. Sus datos ya están en CreatiVoz.</p>
+    <button type="button" class="sec" id="otra">Registrar otra visita</button>
+  </div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+try{$('#ujier').value=localStorage.getItem('cv-ujier')||''}catch(e){}
+const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();$('#err').textContent='';
+  const d={nombre:$('#nombre').value.trim(),tel:$('#tel').value.trim(),email:$('#email').value.trim(),como:$('#como').value,
+    notas:$('#notas').value.trim(),ujier:$('#ujier').value.trim(),consiente:$('#consiente').checked,web:$('#web').value,culto:hoy};
+  if(d.nombre.length<2){$('#err').textContent='Escribe el nombre de la persona.';$('#nombre').focus();return}
+  if(!d.tel&&!d.email){$('#err').textContent='Escribe un teléfono o un correo para poder contactarla.';$('#tel').focus();return}
+  if(!d.consiente){$('#err').textContent='Marca la casilla: la persona debe aceptar que la contactemos.';return}
+  $('#enviar').disabled=true;$('#enviar').textContent='Enviando…';
+  try{const r=await fetch('/api/ujieres/visita',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});
+    const j=await r.json();if(!j.ok)throw new Error(j.error||'Error');
+    try{localStorage.setItem('cv-ujier',d.ujier)}catch(x){}
+    $('#okn').textContent=d.nombre;$('#f').hidden=true;$('#ok').hidden=false;window.scrollTo(0,0)}
+  catch(x){$('#err').textContent=x.message==='Failed to fetch'?'Sin conexión. Inténtalo de nuevo.':x.message}
+  $('#enviar').disabled=false;$('#enviar').textContent='Registrar visita'});
+$('#otra').addEventListener('click',()=>{['nombre','tel','email','notas'].forEach(i=>$('#'+i).value='');$('#como').value='';$('#consiente').checked=false;$('#ok').hidden=true;$('#f').hidden=false;$('#nombre').focus()});
+</script>
+</body>
+</html>

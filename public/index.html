@@ -206,6 +206,20 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .pcn{display:inline-block;background:#1f1f1c;border:1px solid var(--line);border-radius:99px;padding:3px 10px;margin:0 4px 4px 0;font-weight:600;font-size:15px}
 .pcf{color:var(--no);font-weight:700;font-size:15px}
 .pcadd{min-height:32px;font-size:13px;padding:0 10px;justify-self:start}
+.pctabs{display:none}.pcmode .pctabs{display:flex;gap:8px;margin-top:14px}
+.pctabs button{font-weight:700;font-size:16px}.pctabs button.on{background:var(--gold);color:#111;border-color:var(--gold)}
+#ujv{margin-top:16px}.ujhead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}.ujhead h2{margin:0;font-size:34px}
+.ujhead a{color:var(--gold)}#ujcopy{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
+.ujstats{display:flex;gap:18px;font-size:15px;color:var(--mut)}.ujstats b{color:var(--gold);font-size:22px}
+.ujtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+#ujq{flex:1;min-width:240px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.ujtools label{display:flex;gap:6px;align-items:center;color:var(--mut)}
+.ujt{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:15px}
+.ujt th{text-align:left;color:var(--mut);padding:4px 12px;font-size:13px}
+.ujt td{background:var(--card);padding:10px 12px;vertical-align:top}.ujt td:first-child{border-radius:12px 0 0 12px}.ujt td:last-child{border-radius:0 12px 12px 0}
+.ujt small{display:block;color:var(--mut);font-size:13px;margin-top:2px}.ujt small a{color:var(--mut)}
+.ujt .wa{color:var(--ok);font-weight:700;text-decoration:none;margin-left:6px}
+.ujt tr.hecho td{opacity:.55}.uja{white-space:nowrap}.uja button{min-height:34px;font-size:13px;padding:0 10px;margin-left:4px}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -252,7 +266,9 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 <main>
   <section class="rec" id="rec" aria-live="polite" hidden=""></section>
   <nav class="wnav"><button id="prev" aria-label="Semana anterior">‹</button><div><h2 id="wtit">Esta semana</h2><div id="wsub"></div></div><button id="nextw" aria-label="Semana siguiente">›</button></nav>
+  <div class="pctabs" id="pctabs"><button class="on" data-tab="cuadrante">📋 Cuadrante</button><button data-tab="ujieres">🙋 Ujieres</button></div>
   <div id="list"></div>
+  <section id="ujv" hidden></section>
   <button class="more" id="hoyw">Volver a esta semana</button>
   <details class="cfg"><summary>Horarios y opciones</summary>
     <div class="hrs" id="hrs"></div>
@@ -445,6 +461,35 @@ function renderRec(){const el=$('#rec'),d=manana();if(!d){el.hidden=true;el.inne
   el.innerHTML=`<div class="lab">🔔 Recordatorio · mañana hay culto</div><div class="what">${NDIA[d.getDay()]} ${fmt(d)}${hora(d)?' · '+esc(hora(d)):''}</div><p>Proyección: <b>${esc(list(k,'p').join(', ')||'falta gente')}</b><br>Sonido: <b>${esc(list(k,'s').join(', ')||'falta gente')}</b></p><div class="ra"><a class="wbtn" href="https://wa.me/?text=${encodeURIComponent(recTxt(d))}" target="_blank" rel="noopener">Recordar al grupo por WhatsApp</a>${names.map(n=>`<a class="wsm" href="https://wa.me/${telOf(n)}?text=${encodeURIComponent(recPers(d,n))}" target="_blank" rel="noopener">Recordar a ${esc(n)}</a>`).join('')}${pideAviso?'<button data-notif="1">Activar avisos en este dispositivo</button>':''}</div>`;
   notificar(d)}
 $('#rec').addEventListener('click',e=>{if(!e.target.closest('[data-notif]'))return;try{Notification.requestPermission().then(()=>renderRec())}catch(x){toast('Este navegador no permite avisos.')}});
+let pcTab='cuadrante',visitas=[];
+function setTab(t){pcTab=t;document.querySelectorAll('#pctabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  $('#list').hidden=t!=='cuadrante';$('#ujv').hidden=t!=='ujieres';if(t==='ujieres')cargarVisitas()}
+$('#pctabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
+async function cargarVisitas(){if(!usuario||!usuario.soloPc)return;try{visitas=(await req('ujieres/visitas')).visitas||[];renderUj()}catch(e){$('#ujv').innerHTML='<p class="uvac">No se pudieron cargar las visitas.</p>'}}
+function renderUj(){const q=lc(norm(($('#ujq')&&$('#ujq').value)||'')),solo=$('#ujp')&&$('#ujp').checked;
+  const mes=new Date();mes.setDate(1);mes.setHours(0,0,0,0);
+  const l=visitas.filter(v=>(!q||lc(v.nombre+' '+v.tel+' '+v.email+' '+v.como+' '+v.ujier).includes(q))&&(!solo||!v.contactado));
+  const url=location.origin+'/ujieres';
+  const fila=v=>{const d=new Date(v.t),wa=v.tel?`https://wa.me/${esc(v.tel.replace('+',''))}`:'';
+    return `<tr class="${v.contactado?'hecho':''}"><td>${d.toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}<small>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></td>
+      <td><b>${esc(v.nombre)}</b>${v.notas?`<small>${esc(v.notas)}</small>`:''}</td>
+      <td>${v.tel?`${esc(v.tel)} <a class="wa" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}${v.email?`<small><a href="mailto:${esc(v.email)}">${esc(v.email)}</a></small>`:''}</td>
+      <td>${esc(v.como||'—')}</td><td>${esc(v.ujier||'—')}</td>
+      <td class="uja"><button data-vac="contactado|${v.id}">${v.contactado?'✅ Contactado':'Marcar contactado'}</button><button data-vac="borrar|${v.id}" aria-label="Borrar">🗑️</button></td></tr>`};
+  if(!$('#ujq'))$('#ujv').innerHTML=`<div class="ujhead"><div><h2>🙋 Ujieres · Visitas nuevas</h2><p class="uvac">Datos recogidos en el formulario de ujieres: <a href="${url}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//,''))}</a> <button id="ujcopy">Copiar enlace</button></p></div><div class="ujstats" id="ujstats"></div></div>
+    <div class="ujtools"><input id="ujq" type="search" placeholder="Buscar nombre, teléfono, ujier…"><label><input type="checkbox" id="ujp"> Solo sin contactar</label><button id="ujcsv">⬇️ Descargar (CSV)</button><button id="ujrel">🔄 Actualizar</button></div>
+    <div id="ujtab"></div>`;
+  $('#ujstats').innerHTML=`<span><b>${visitas.length}</b> en total</span><span><b>${visitas.filter(v=>v.t>=mes.getTime()).length}</b> este mes</span><span><b>${visitas.filter(v=>!v.contactado).length}</b> sin contactar</span>`;
+  $('#ujtab').innerHTML=l.length?`<table class="ujt"><thead><tr><th>Fecha</th><th>Nombre</th><th>Contacto</th><th>Cómo nos conoció</th><th>Ujier</th><th></th></tr></thead><tbody>${l.map(fila).join('')}</tbody></table>`:'<p class="uvac">Todavía no hay visitas registradas.</p>'}
+$('#ujv').addEventListener('input',e=>{if(e.target.id==='ujq')renderUj()});
+$('#ujv').addEventListener('change',e=>{if(e.target.id==='ujp')renderUj()});
+$('#ujv').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='ujrel')return cargarVisitas();
+  if(b.id==='ujcopy'){try{await navigator.clipboard.writeText(location.origin+'/ujieres');toast('Enlace copiado')}catch(x){}return}
+  if(b.id==='ujcsv'){const c=s=>'"'+String(s||'').replace(/"/g,'""')+'"',rows=[['Fecha','Nombre','Teléfono','Email','Cómo nos conoció','Notas','Ujier','Contactado']].concat(visitas.map(v=>[new Date(v.t).toLocaleString('es-ES'),v.nombre,v.tel,v.email,v.como,v.notas,v.ujier,v.contactado?'Sí':'No']));
+    const blob=new Blob(['\ufeff'+rows.map(r=>r.map(c).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='visitas-ujieres.csv';a.click();return}
+  if(b.dataset.vac){const[accion,id]=b.dataset.vac.split('|');if(accion==='borrar'&&!confirm('¿Borrar esta visita?'))return;
+    try{await req('ujieres/visitas',{accion,id});cargarVisitas()}catch(x){toast(x.message)}}});
 function render(){renderNext();renderRec();renderList()}
 
 function docHTML(){
@@ -593,9 +638,9 @@ $('#fRes').addEventListener('submit',async e=>{e.preventDefault();
     tab(false);verAuth(true,'Contraseña cambiada. Podrás entrar cuando el administrador apruebe tu cuenta.',true)}
   catch(x){verAuth(true,x.message)}});
 $('#tEntrar').addEventListener('click',()=>tab(false));$('#tReg').addEventListener('click',()=>tab(true));
-function salir(caducada){document.body.classList.remove('pcmode');if($('.pcclock'))$('.pcclock').remove();if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;$('#equipo').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
+function salir(caducada){document.body.classList.remove('pcmode');setTab('cuadrante');visitas=[];$('#ujv').innerHTML='';if($('.pcclock'))$('.pcclock').remove();if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;$('#equipo').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
   state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
-async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();document.body.classList.toggle('pcmode',!!usuario.soloPc);
+async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();document.body.classList.toggle('pcmode',!!usuario.soloPc);setTab('cuadrante');
   $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="campana" aria-label="Avisos">🔔<span id="cnum" hidden></span></button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;
   if($('#verus'))$('#verus').addEventListener('click',abrirUsuarios);
   $('#salir').addEventListener('click',()=>salir(false));$('#campana').addEventListener('click',abrirAvisos);

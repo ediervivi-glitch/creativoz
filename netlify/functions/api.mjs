@@ -81,6 +81,19 @@ export default async (req) => {
 
   try {
     // Registro: queda pendiente hasta que un administrador lo apruebe (los administradores fijos entran directamente)
+    // Formulario público de ujieres: registra una visita nueva
+    if (ruta === "ujieres/visita" && req.method === "POST") {
+      if (body.web) return json({ ok: true }); // campo trampa contra spam
+      const txt = (v, n) => String(v || "").trim().replace(/\s+/g, " ").slice(0, n);
+      const nombre = txt(body.nombre, 80), tel = movil(body.tel) || String(body.tel || "").replace(/\D/g, "").slice(0, 15), email = txt(body.email, 120);
+      if (nombre.length < 2) return fallo("Escribe el nombre de la persona.");
+      if (!tel && !email) return fallo("Escribe un teléfono o un correo para poder contactarla.");
+      if (!body.consiente) return fallo("Hace falta que la persona acepte que la contactemos.");
+      const v = { id: crypto.randomBytes(6).toString("hex"), t: Date.now(), nombre, tel, email, como: txt(body.como, 60), notas: txt(body.notas, 500), ujier: txt(body.ujier, 60), culto: txt(body.culto, 10), contactado: false };
+      await modificar("visitas", () => [], (l) => { l.unshift(v); if (l.length > 3000) l.length = 3000; });
+      return json({ ok: true });
+    }
+
     if (ruta === "registro" && req.method === "POST") {
       const nombre = limpiaNombre(body.nombre), tel = movil(body.tel), clave = String(body.clave || "");
       if (nombre.split(" ").filter((w) => w.replace(/[^\p{L}]/gu, "").length >= 2).length < 2) return fallo("Escribe tu nombre y tu apellido.");
@@ -138,6 +151,19 @@ export default async (req) => {
     if (!yo) return fallo("Inicia sesión para continuar.", 401);
 
     if (ruta === "yo") return json({ ok: true, usuario: publico(yo) });
+
+    // Apartado «Ujieres»: solo para las cuentas de ordenador
+    if (ruta === "ujieres/visitas") {
+      if (!yo.soloPc) return fallo("Este apartado solo está disponible en la cuenta del ordenador.", 403);
+      if (req.method === "GET") return json({ ok: true, visitas: (await store().get("visitas", { type: "json" })) || [] });
+      const id = String(body.id || ""), acc = body.accion;
+      await modificar("visitas", () => [], (l) => {
+        const i = l.findIndex((x) => x.id === id); if (i < 0) return;
+        if (acc === "contactado") l[i].contactado = !l[i].contactado;
+        else if (acc === "borrar") l.splice(i, 1);
+      });
+      return json({ ok: true });
+    }
 
     if (ruta === "buscar" && req.method === "POST") {
       const t = movil(body.tel), u = ((await store().get("usuarios", { type: "json" })) || {})[t];
