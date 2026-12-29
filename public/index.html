@@ -167,6 +167,27 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .wgrp{display:block;text-align:center;margin-top:10px;color:var(--ok);font-weight:600}
 .wgrp[hidden]{display:none}
 #freg{font-size:14px;color:var(--ok);min-height:18px}
+.pcbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:6px 0 10px}
+.pcbox summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.pcbox[open]{display:grid;gap:4px}.pcbox label{font-size:14px;font-weight:600}
+.pcbox input{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg)}
+.pcbox .pri{margin-top:8px}
+.pcmode .wnav,.pcmode #hoyw,.pcmode .rec{display:none!important}
+.pcmode main,.pcmode .top .in,.pcmode .ubar,.pcmode .pie{max-width:1400px}
+.pcmode .top{padding-top:18px;padding-bottom:14px}.pcmode .top .in{grid-template-columns:140px 1fr}
+.pcres{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:18px 0 10px;font-size:17px}.pcres b{color:var(--gold)}
+.pcbar{flex:1;min-width:200px;height:12px;border-radius:99px;background:#2c2c29;overflow:hidden}.pcbar i{display:block;height:100%;background:var(--ok)}
+.pct{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:17px}
+.pct thead th{text-align:left;color:var(--mut);font-weight:700;padding:6px 14px;font-size:15px}
+.pct td{background:var(--card);padding:12px 14px;vertical-align:top}.pct td:first-child{border-radius:12px 0 0 12px}.pct td:last-child{border-radius:0 12px 12px 0}
+.pct .pcw th{text-align:left;font-family:"Bebas Neue",Impact,sans-serif;font-size:26px;font-weight:400;padding:16px 4px 2px;color:var(--ink)}.pct .pcw span{font-family:Figtree,sans-serif;font-size:14px;color:var(--mut);margin-left:8px}
+.pcd b{font-size:19px}.pcd em{font-style:normal;background:var(--gold);color:#111;border-radius:99px;padding:1px 8px;font-size:12px;font-weight:800;margin-left:6px}
+.pch{color:var(--mut);white-space:nowrap}
+.pct td.ok{border-left:4px solid var(--ok)}.pct td.no{border-left:4px solid var(--no)}
+.pcn{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 12px;margin:0 6px 6px 0;font-weight:600}
+.pcf{color:var(--no);font-weight:700;margin-right:8px}
+.pcadd{min-height:32px;font-size:13px;padding:0 10px;opacity:.75}.pcadd:hover{opacity:1}
+.pchoy td{box-shadow:inset 0 0 0 2px var(--gold)}
 .pie{text-align:center;color:var(--mut);font-size:14px;padding:18px 16px 28px;border-top:1px solid var(--line);max-width:1000px;margin:0 auto}.pie b{color:var(--gold)}
 .ubar button+button{margin-left:0}
 .urow .tag{font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px;background:var(--gold);color:#111;margin-left:6px}
@@ -185,7 +206,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   <h1>Proyección <span>y</span> sonido</h1>
   <div class="tabs"><button type="button" id="tEntrar" class="on">Entrar</button><button type="button" id="tReg">Registrarse</button></div>
   <form id="fEntrar" novalidate>
-    <label for="eTel">Móvil</label><input id="eTel" type="tel" inputmode="tel" autocomplete="username" placeholder="612 345 678">
+    <label for="eTel">Móvil o usuario</label><input id="eTel" type="text" autocomplete="username" autocapitalize="none" placeholder="612 345 678">
     <label for="eClave">Contraseña</label><input id="eClave" type="password" autocomplete="current-password">
     <button type="submit" class="pri">Entrar</button>
   </form>
@@ -221,7 +242,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
   </details>
   <div class="status" id="status"></div>
 </main>
-<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.11</span></footer>
+<footer class="pie"><div class="equipo" id="equipo" hidden><span id="eqt">Equipo registrado</span><p id="eqn"></p></div>Creada por <b>edi83</b> · Versión <span id="ver">1.12</span></footer>
 <div class="ov" id="ov"><form class="sheet" id="form" novalidate="">
   <h2 id="ftitle">Apuntar a otra persona</h2><p id="fsub"></p>
   <label for="fname" style="font-weight:600">Nombre</label>
@@ -255,7 +276,14 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 </div></div>
 <div class="ov" id="uv" role="dialog" aria-modal="true" aria-labelledby="uvt"><div class="sheet usheet">
   <div class="uhead"><h2 id="uvt">👥 Usuarios</h2><button type="button" id="uvx" aria-label="Cerrar">×</button></div>
-  <div class="adm" id="adm" hidden><div id="ures"></div><input id="ubus" type="search" placeholder="Buscar por nombre o móvil" autocomplete="off"><div id="ulist"></div></div>
+  <div class="adm" id="adm" hidden><div id="ures"></div>
+  <details class="pcbox"><summary>💻 Crear cuenta para ordenador</summary>
+    <p class="uvac">Cuenta con nombre de usuario (sin móvil) que <b>solo funciona desde un ordenador</b>.</p>
+    <label for="pcU">Usuario</label><input id="pcU" autocomplete="off" autocapitalize="none" placeholder="creativoz">
+    <label for="pcN">Nombre que se mostrará</label><input id="pcN" autocomplete="off" placeholder="CreatiVoz">
+    <label for="pcC">Contraseña (mínimo 6 caracteres)</label><input id="pcC" type="password" autocomplete="new-password">
+    <button type="button" class="pri" id="pcOk">Crear cuenta</button><div class="amsg" id="pcMsg"></div>
+  </details><input id="ubus" type="search" placeholder="Buscar por nombre o móvil" autocomplete="off"><div id="ulist"></div></div>
 </div></div>
 <div class="ov" id="nov" role="dialog" aria-modal="true" aria-labelledby="ntit"><div class="sheet">
   <h2 id="ntit">🔔 Avisos</h2><div id="nest"></div><div id="nlist"></div>
@@ -347,7 +375,17 @@ function roleBox(k,r,n,done){
   ${l.length?`<div class="names">${l.map(x=>`<span class="chip${me&&same(x,me)?' mine':''}">${esc(x)}${telOf(x)&&!done?`<a class="wa" href="${esc(waLink(x,k,r))}" target="_blank" rel="noopener" aria-label="Enviar WhatsApp a ${esc(x)}">WhatsApp</a>`:''}${done||!esAdm()?'':`<button data-rm="${k}|${r}|${esc(x)}" aria-label="Quitar a ${esc(x)}">×</button>`}</span>`).join('')}</div>`:'<div style="height:8px"></div>'}
   ${done?'':`<div class="ra">${mine&&!esAdm()?'<button class="yo on" disabled>✓ Apuntado</button>':`<button class="yo${mine?' on':''}" data-yo="${k}|${r}">${mine?'Ya no puedo':'Me apunto'}</button>`}<button data-otro="${k}|${r}">+ Otra persona</button></div>`}</div>`;
 }
-function renderList(){
+// Vista de ordenador (cuentas «solo PC»): cuadrante de las próximas 4 semanas en pantalla grande
+function renderPc(){const filas=[];let cub=0,tot=0;
+  for(let w=0;w<4;w++){const m=lunes(w),dom=new Date(m);dom.setDate(m.getDate()+6);const ds=semana(w).filter(d=>!acabado(d));if(!ds.length)continue;
+    filas.push(`<tr class="pcw"><th colspan="4">${w===0?'Esta semana':w===1?'Semana que viene':'Semana del '+fmt(m)} <span>${fmt(m)} – ${fmt(dom)}</span></th></tr>`);
+    for(const d of ds){const k=key(d),hoy=k===key(new Date());
+      const celda=r=>{const l=list(k,r);tot++;if(l.length)cub++;
+        return `<td class="${l.length?'ok':'no'}">${l.length?l.map(x=>`<span class="pcn">${esc(x)}</span>`).join(''):'<span class="pcf">⚠️ Falta gente</span>'}<button class="pcadd" data-otro="${k}|${r}">+ Apuntar</button></td>`};
+      filas.push(`<tr${hoy?' class="pchoy"':''}><td class="pcd"><b>${NDIA[d.getDay()]}</b> ${fmt(d)}${hoy?' <em>HOY</em>':''}</td><td class="pch">${esc(hora(d)||'—')}</td>${celda('p')}${celda('s')}</tr>`)}}
+  $('#list').innerHTML=`<div class="pcres"><div><b>${cub}</b> de <b>${tot}</b> puestos cubiertos en las próximas 4 semanas</div><div class="pcbar"><i style="width:${tot?Math.round(cub/tot*100):0}%"></i></div></div>
+    <table class="pct"><thead><tr><th>Culto</th><th>Hora</th><th>🎥 Proyección</th><th>🔊 Sonido</th></tr></thead><tbody>${filas.join('')||'<tr><td colspan="4">No hay cultos próximos.</td></tr>'}</tbody></table>`}
+function renderList(){if(usuario&&usuario.soloPc){renderPc();return}
   let h='',n=0;const today=key(new Date()),m=lunes(week),dom=new Date(m);dom.setDate(m.getDate()+6);
   $('#wtit').textContent=week===0?'Esta semana':week===1?'Semana que viene':'Semana del '+fmt(m);
   $('#wsub').textContent=fmt(m)+' – '+fmt(dom);$('#prev').disabled=week===0;
@@ -472,6 +510,10 @@ $('#form').addEventListener('submit',async e=>{e.preventDefault();
 $('#fcan').addEventListener('click',closeF);
 $('#uvx').addEventListener('click',()=>$('#uv').classList.remove('on'));$('#uv').addEventListener('click',e=>{if(e.target.id==='uv')$('#uv').classList.remove('on')});
 $('#ubus').addEventListener('input',renderUsuarios);
+$('#pcOk').addEventListener('click',async()=>{const m=$('#pcMsg');m.classList.remove('ok');
+  try{await req('usuarios',{accion:'crearpc',usuario:$('#pcU').value,nombre:$('#pcN').value,clave:$('#pcC').value});
+    $('#pcC').value='';m.classList.add('ok');m.textContent='✅ Cuenta creada. Se entra con el usuario «'+norm($('#pcU').value).toLowerCase()+'» y esa contraseña, solo desde un ordenador.';$('#pcU').value='';$('#pcN').value='';cargarUsuarios()}
+  catch(x){m.textContent=x.message}});
 $('#cdx').addEventListener('click',()=>$('#cdv').classList.remove('on'));
 $('#bvok').addEventListener('click',()=>$('#bv').classList.remove('on'));
 $('#ncl').addEventListener('click',()=>$('#nov').classList.remove('on'));$('#nov').addEventListener('click',e=>{if(e.target.id==='nov')$('#nov').classList.remove('on')});
@@ -519,9 +561,9 @@ $('#fRes').addEventListener('submit',async e=>{e.preventDefault();
     tab(false);verAuth(true,'Contraseña cambiada. Podrás entrar cuando el administrador apruebe tu cuenta.',true)}
   catch(x){verAuth(true,x.message)}});
 $('#tEntrar').addEventListener('click',()=>tab(false));$('#tReg').addEventListener('click',()=>tab(true));
-function salir(caducada){if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;$('#equipo').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
+function salir(caducada){document.body.classList.remove('pcmode');if(!caducada)quitarAvisos(token);token='';usuario=null;setK(LTK,'');base=null;$('#ubar').innerHTML='';$('#adm').hidden=true;$('#equipo').hidden=true;try{localStorage.removeItem(LS)}catch(e){}
   state=fix({horas:state.horas});render();verAuth(true,caducada?'Tu sesión ha terminado. Vuelve a entrar.':'')}
-async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();
+async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth(false);ponUsuario();document.body.classList.toggle('pcmode',!!usuario.soloPc);
   $('#ubar').innerHTML=`<span>Hola, <b>${esc(usuario.nombre)}</b>${usuario.admin?' · administrador':''}</span><button id="campana" aria-label="Avisos">🔔<span id="cnum" hidden></span></button>${usuario.admin?'<button id="verus">👥 Usuarios</button>':''}<button id="salir">Salir</button>`;
   if($('#verus'))$('#verus').addEventListener('click',abrirUsuarios);
   $('#salir').addEventListener('click',()=>salir(false));$('#campana').addEventListener('click',abrirAvisos);
@@ -581,7 +623,7 @@ function bienvenida(nombre,pendiente){$('#bvt').textContent='¡Bienvenido/a, '+n
     'Gracias por registrarte en <b>CreatiVoz</b>. 🙌<br><br>Ya formas parte del equipo de proyección y sonido. Pulsa <b>«Me apunto»</b> en los cultos en los que puedas servir y activa las notificaciones en la campana 🔔.';
   $('#bv').classList.add('on');setTimeout(()=>$('#bvok').focus(),50)}
 let ultimoAviso=0;
-const APP_VER='1.11',LSVER='cv-version';
+const APP_VER='1.12',LSVER='cv-version';
 let updT;function verUpd(t,n,btn,fn){$('#updt').textContent=t;$('#updn').innerHTML=n;$('#updb').textContent=btn;$('#updb').onclick=fn;$('#upd').hidden=false;clearTimeout(updT);updT=setTimeout(()=>{$('#upd').hidden=true},120000)}
 $('#updx').addEventListener('click',()=>{$('#upd').hidden=true});
 async function comprobarVersion(){try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'}),j=await r.json();
@@ -605,10 +647,10 @@ function renderUsuarios(){if(!udata)return;const{us,bl}=udata,q=lc(norm($('#ubus
   const pasa=u=>!q||lc(u.nombre).includes(q)||(qd&&String(u.tel).includes(qd));
   const pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado'),adm=ok.filter(u=>u.admin).length;
   $('#ures').innerHTML=`<div class="ucnt"><span><b>${ok.length}</b> en el equipo</span><span><b>${pend.length}</b> pendiente${pend.length===1?'':'s'}</span><span><b>${adm}</b> admin</span><span><b>${bl.length}</b> bloqueado${bl.length===1?'':'s'}</span></div>`;
-  const tarjeta=(u,bt)=>{const sv=serviciosDe(u.nombre),wa=`<a class="wa" href="https://wa.me/${esc(u.tel)}" target="_blank" rel="noopener">WhatsApp</a>`;
+  const tarjeta=(u,bt)=>{const sv=serviciosDe(u.nombre),wa=u.soloPc?'':`<a class="wa" href="https://wa.me/${esc(u.tel)}" target="_blank" rel="noopener">WhatsApp</a>`;
     const prox=sv.prox.slice(0,4).map(([k,rn])=>{const[y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d);return `${NDIA[dt.getDay()].slice(0,3)} ${fmt(dt)} · ${rn}`}).join(' · ');
     return `<div class="ucard"><div class="un"><b>${esc(u.nombre)}</b>${u.fijo?'<span class="tag">admin principal</span>':u.admin?'<span class="tag">admin</span>':''}${u.tel===usuario.tel?'<span class="tag yo">tú</span>':''}</div>
-    <div class="ui">📱 +${esc(u.tel)} ${wa}</div>
+    <div class="ui">${u.soloPc?'💻 Usuario: <b>'+esc(u.tel)+'</b> · solo ordenador':'📱 +'+esc(u.tel)+' '+wa}</div>
     <div class="ui">🗓️ Registrado el ${u.creado?fCorta(u.creado):'—'} · Estado: ${u.estado==='aprobado'?'✅ aprobado':'⏳ pendiente'}</div>
     ${u.estado==='aprobado'?`<div class="ui">🎚️ Próximos servicios: <b>${sv.prox.length}</b>${prox?' — '+prox:''}${sv.pas?` · ${sv.pas} anterior${sv.pas>1?'es':''}`:''}</div>`:''}
     ${bt?`<div class="ub">${bt}</div>`:''}</div>`};

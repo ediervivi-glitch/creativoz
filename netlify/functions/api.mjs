@@ -26,6 +26,10 @@ async function firmar(tel) {
   const exp = Date.now() + 120 * 864e5, cuerpo = tel + "." + exp;
   return cuerpo + "." + crypto.createHmac("sha256", await secreto()).update(cuerpo).digest("hex");
 }
+// Cuentas de ordenador: se entra con un nombre de usuario (sin móvil) y solo desde un PC
+const nombreUsuario = (t) => { const v = String(t || "").trim().toLowerCase(); return /^[a-z][a-z0-9._-]{2,29}$/.test(v) ? v : ""; };
+const esMovilReq = (req) => req.headers.get("sec-ch-ua-mobile") === "?1" || /Mobi|Android|iPhone|iPad|iPod|Windows Phone|Opera Mini/i.test(req.headers.get("user-agent") || "");
+const SOLO_PC = "Esta cuenta solo se puede usar desde un ordenador.";
 async function usuarioDe(req) {
   const t = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const [tel, exp, firma] = t.split(".");
@@ -35,9 +39,10 @@ async function usuarioDe(req) {
   const us = (await store().get("usuarios", { type: "json" })) || {};
   const u = us[tel];
   if (u && ADMINS.includes(tel)) u.estado = "aprobado";
+  if (u && u.soloPc && esMovilReq(req)) return null;
   return u && u.estado === "aprobado" ? u : null;
 }
-const publico = (u) => ({ nombre: u.nombre, tel: u.tel, admin: esAdmin(u), fijo: ADMINS.includes(u.tel), estado: u.estado, creado: u.creado });
+const publico = (u) => ({ nombre: u.nombre, tel: u.tel, admin: esAdmin(u), fijo: ADMINS.includes(u.tel), estado: u.estado, creado: u.creado, soloPc: !!u.soloPc });
 const avisar = async (...a) => { try { await notificar(...a); } catch (e) {} };
 // Cuando se aprueba o rechaza una solicitud, su aviso desaparece de la campana y de los móviles de los administradores
 async function retirarSolicitud(tel, nombre) {
@@ -97,8 +102,10 @@ export default async (req) => {
     }
 
     if (ruta === "entrar" && req.method === "POST") {
-      const tel = movil(body.tel), us = (await store().get("usuarios", { type: "json" })) || {}, u = us[tel];
-      if (!u || hashClave(body.clave || "", u.sal) !== u.hash) return fallo("Móvil o contraseña incorrectos.", 401);
+      const us = (await store().get("usuarios", { type: "json" })) || {};
+      const tel = /[a-z]/i.test(String(body.tel || "")) ? nombreUsuario(body.tel) : movil(body.tel), u = us[tel];
+      if (!u || hashClave(body.clave || "", u.sal) !== u.hash) return fallo("Usuario o contraseña incorrectos.", 401);
+      if (u.soloPc && esMovilReq(req)) return fallo(SOLO_PC, 403);
       if (u.estado !== "aprobado" && !ADMINS.includes(tel)) return fallo("Tu cuenta está pendiente de aprobación por el administrador.", 403);
       return json({ ok: true, token: await firmar(tel), usuario: publico(u) });
     }
@@ -223,7 +230,22 @@ export default async (req) => {
         return json({ ok: true, usuarios: Object.values(us).map(publico).sort((a, b) => b.creado - a.creado),
           bloqueados: Object.entries(bl).map(([tel, x]) => ({ tel, nombre: x.nombre, t: x.t })).sort((a, b) => b.t - a.t) });
       }
-      const tel = movil(body.tel), acc = body.accion;
+      const acc = body.accion;
+      if (acc === "crearpc") {
+        const usuario = nombreUsuario(body.usuario), nombre = limpiaNombre(body.nombre) || usuario, clave = String(body.clave || "");
+        if (!usuario) return fallo("El usuario debe tener entre 3 y 30 letras o números, empezando por una letra.");
+        if (clave.length < 6) return fallo("La contraseña debe tener al menos 6 caracteres.");
+        const sal = crypto.randomBytes(16).toString("hex");
+        const r = await modificar("usuarios", () => ({}), (us) => {
+          if (us[usuario]) return { noGuardar: true, error: "Ya existe una cuenta con ese usuario." };
+          us[usuario] = { nombre, tel: usuario, sal, hash: hashClave(clave, sal), estado: "aprobado", soloPc: true, creado: Date.now(), adminPor: undefined };
+          delete us[usuario].adminPor;
+          return {};
+        });
+        if (r.error) return fallo(r.error, 409);
+        return json({ ok: true });
+      }
+      const tel = /[a-z]/i.test(String(body.tel || "")) ? nombreUsuario(body.tel) : movil(body.tel);
       if (acc === "desbloquear") {
         await modificar("bloqueados", () => ({}), (bl) => { delete bl[tel]; });
         return json({ ok: true });
