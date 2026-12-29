@@ -472,7 +472,7 @@ function renderUj(){const q=lc(norm(($('#ujq')&&$('#ujq').value)||''));
   const url=location.origin+'/ujieres';
   const fila=v=>{const d=new Date(v.t);
     return `<tr><td>${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}<small>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></td>
-      <td><b>${esc(v.nombre)}</b></td><td class="uja"><button data-vac="borrar|${v.id}" aria-label="Borrar">🗑️</button></td></tr>`};
+      <td><b>${esc(v.nombre)}</b></td><td class="uja"><button data-vac="editar|${v.id}">✏️ Editar</button><button data-vac="borrar|${v.id}" aria-label="Borrar">🗑️</button></td></tr>`};
   if(!$('#ujq'))$('#ujv').innerHTML=`<div class="ujhead"><div><h2>🙋 Ujieres · Visitas nuevas</h2><p class="uvac">Datos recogidos en el formulario de ujieres: <a href="${url}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//,''))}</a> <button id="ujcopy">Copiar enlace</button></p></div><div class="ujright"><div class="ujstats" id="ujstats"></div><button class="pri" id="ujproy">📽️ Proyectar</button></div></div>
     <div class="ujtools"><input id="ujq" type="search" placeholder="Buscar por nombre…"><button id="ujcsv">⬇️ Descargar (CSV)</button><button id="ujrel">🔄 Actualizar</button></div>
     <div id="ujtab"></div>`;
@@ -487,7 +487,8 @@ $('#ujv').addEventListener('click',async e=>{const b=e.target.closest('button');
   if(b.id==='ujcsv'){const c=s=>'"'+String(s||'').replace(/"/g,'""')+'"',rows=[['Fecha','Nombre y apellidos']].concat(visitas.map(v=>[new Date(v.t).toLocaleString('es-ES'),v.nombre]));
     const blob=new Blob(['\ufeff'+rows.map(r=>r.map(c).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='visitas-ujieres.csv';a.click();return}
   if(b.dataset.vac){const[accion,id]=b.dataset.vac.split('|');if(accion==='borrar'&&!confirm('¿Borrar esta visita?'))return;
-    try{await req('ujieres/visitas',{accion,id});cargarVisitas()}catch(x){toast(x.message)}}});
+    let nombre;if(accion==='editar'){const v=visitas.find(x=>x.id===id);nombre=prompt('Corrige el nombre y apellidos:',v?v.nombre:'');if(nombre===null)return;nombre=norm(nombre);if(nombre.length<2){toast('Escribe un nombre válido.');return}}
+    try{await req('ujieres/visitas',{accion,id,nombre});cargarVisitas();if(accion==='editar')toast('Nombre corregido')}catch(x){toast(x.message)}}});
 function render(){renderNext();renderRec();renderList()}
 
 function docHTML(){

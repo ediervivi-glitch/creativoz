@@ -158,6 +158,7 @@ export default async (req) => {
       await modificar("visitas", () => [], (l) => {
         const i = l.findIndex((x) => x.id === id); if (i < 0) return;
         if (acc === "contactado") l[i].contactado = !l[i].contactado;
+        else if (acc === "editar") { const n = String(body.nombre || "").trim().replace(/\s+/g, " ").slice(0, 80); if (n.length >= 2) l[i].nombre = n; }
         else if (acc === "borrar") l.splice(i, 1);
       });
       return json({ ok: true });
