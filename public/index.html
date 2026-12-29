@@ -210,7 +210,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .pctabs button{font-weight:700;font-size:16px}.pctabs button.on{background:var(--gold);color:#111;border-color:var(--gold)}
 #ujv{margin-top:16px}.ujhead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}.ujhead h2{margin:0;font-size:34px}
 .ujhead a{color:var(--gold)}#ujcopy{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
-.ujstats{display:flex;gap:18px;font-size:15px;color:var(--mut)}.ujstats b{color:var(--gold);font-size:22px}
+.ujstats{display:flex;gap:18px;font-size:15px;color:var(--mut)}.ujright{display:flex;gap:18px;align-items:center;flex-wrap:wrap}#ujproy{font-size:17px;padding:0 20px;min-height:48px}.ujstats b{color:var(--gold);font-size:22px}
 .ujtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
 #ujq{flex:1;min-width:240px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
 .ujtools label{display:flex;gap:6px;align-items:center;color:var(--mut)}
@@ -473,7 +473,7 @@ function renderUj(){const q=lc(norm(($('#ujq')&&$('#ujq').value)||''));
   const fila=v=>{const d=new Date(v.t);
     return `<tr><td>${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}<small>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></td>
       <td><b>${esc(v.nombre)}</b></td><td class="uja"><button data-vac="borrar|${v.id}" aria-label="Borrar">🗑️</button></td></tr>`};
-  if(!$('#ujq'))$('#ujv').innerHTML=`<div class="ujhead"><div><h2>🙋 Ujieres · Visitas nuevas</h2><p class="uvac">Datos recogidos en el formulario de ujieres: <a href="${url}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//,''))}</a> <button id="ujcopy">Copiar enlace</button></p></div><div class="ujstats" id="ujstats"></div></div>
+  if(!$('#ujq'))$('#ujv').innerHTML=`<div class="ujhead"><div><h2>🙋 Ujieres · Visitas nuevas</h2><p class="uvac">Datos recogidos en el formulario de ujieres: <a href="${url}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//,''))}</a> <button id="ujcopy">Copiar enlace</button></p></div><div class="ujright"><div class="ujstats" id="ujstats"></div><button class="pri" id="ujproy">📽️ Proyectar</button></div></div>
     <div class="ujtools"><input id="ujq" type="search" placeholder="Buscar por nombre…"><button id="ujcsv">⬇️ Descargar (CSV)</button><button id="ujrel">🔄 Actualizar</button></div>
     <div id="ujtab"></div>`;
   $('#ujstats').innerHTML=`<span><b>${visitas.length}</b> en total</span><span><b>${visitas.filter(v=>v.t>=mes.getTime()).length}</b> este mes</span>`;
@@ -482,6 +482,7 @@ $('#ujv').addEventListener('input',e=>{if(e.target.id==='ujq')renderUj()});
 $('#ujv').addEventListener('change',e=>{if(e.target.id==='ujp')renderUj()});
 $('#ujv').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='ujrel')return cargarVisitas();
+  if(b.id==='ujproy'){window.open('/proyectar/','creativoz-proyectar','width=1280,height=720');return}
   if(b.id==='ujcopy'){try{await navigator.clipboard.writeText(location.origin+'/ujieres');toast('Enlace copiado')}catch(x){}return}
   if(b.id==='ujcsv'){const c=s=>'"'+String(s||'').replace(/"/g,'""')+'"',rows=[['Fecha','Nombre y apellidos']].concat(visitas.map(v=>[new Date(v.t).toLocaleString('es-ES'),v.nombre]));
     const blob=new Blob(['\ufeff'+rows.map(r=>r.map(c).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='visitas-ujieres.csv';a.click();return}

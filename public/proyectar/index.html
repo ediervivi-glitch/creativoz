@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proyectar · Bienvenidos · CreatiVoz</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{--gold:#f2c418;--ink:#f4f4f2;--mut:#b5b5ae}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{color:var(--ink);font-family:Figtree,system-ui,sans-serif;background:radial-gradient(ellipse at 50% 30%,#2a2410 0%,#0c0c0b 60%,#000 100%);cursor:default}
+body.oculto{cursor:none}
+.fondo{position:fixed;inset:0;background:url(/logo.jpg) center/cover;opacity:.07;filter:blur(2px)}
+.esc{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4vh 5vw;text-align:center;gap:2.2vh}
+.logo{width:13vh;height:13vh;border-radius:2vh;object-fit:cover;box-shadow:0 1vh 4vh rgba(0,0,0,.6)}
+h1{margin:0;font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var(--gold);font-size:15vh;line-height:.9;letter-spacing:.3vh;text-shadow:0 .6vh 3vh rgba(242,196,24,.25)}
+.sub{margin:0;font-size:3.6vh;color:var(--ink);opacity:.9}
+.linea{width:18vw;height:.5vh;background:var(--gold);border-radius:1vh;opacity:.8}
+.nombres{display:flex;flex-wrap:wrap;justify-content:center;gap:1.6vh 3vw;max-width:92vw;margin-top:1vh}
+.n{font-family:"Bebas Neue",Impact,sans-serif;font-size:var(--tam,9vh);line-height:1.05;letter-spacing:.2vh;animation:entra 1.2s ease both}
+.n:nth-child(odd){color:#fff}.n:nth-child(even){color:#f7e7a6}
+@keyframes entra{from{opacity:0;transform:translateY(3vh) scale(.96)}}
+.pie{position:fixed;bottom:2.5vh;left:0;right:0;text-align:center;color:var(--mut);font-size:2.2vh}
+.ctl{position:fixed;top:2vh;right:2vw;display:flex;gap:1vw;transition:opacity .4s}
+body.oculto .ctl{opacity:0;pointer-events:none}
+.ctl button{font:600 15px Figtree,sans-serif;color:#111;background:var(--gold);border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
+.ctl button.sec{background:rgba(255,255,255,.12);color:#fff}
+.aviso{font-size:3vh;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.n{animation:none}}
+</style>
+</head>
+<body>
+<div class="fondo"></div>
+<div class="ctl"><button id="pant">⛶ Pantalla completa</button><button class="sec" id="cerrar">Cerrar</button></div>
+<main class="esc">
+  <img class="logo" src="/logo.jpg" alt="CreatiVoz Redes, IPUE Valencia Central">
+  <h1>¡Bienvenidos!</h1>
+  <p class="sub">Nos alegra mucho tenerte hoy con nosotros</p>
+  <div class="linea"></div>
+  <div class="nombres" id="nombres"></div>
+  <p class="aviso" id="aviso"></p>
+</main>
+<div class="pie">IPUE Valencia Central · <span id="fecha"></span></div>
+<script>
+const $=s=>document.querySelector(s);
+let token='';try{token=localStorage.getItem('cv-token')||sessionStorage.getItem('cv-token')||''}catch(e){}
+const hoy=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
+const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let vistos=new Set();
+function tam(n){return n<=2?'13vh':n<=4?'11vh':n<=8?'8.5vh':n<=14?'6.5vh':n<=24?'5vh':'3.8vh'}
+async function cargar(){
+  $('#fecha').textContent=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  if(!token){$('#aviso').textContent='Abre esta pantalla desde la cuenta del ordenador de CreatiVoz.';return}
+  try{
+    const r=await fetch('/api/ujieres/visitas?t='+Date.now(),{headers:{Authorization:'Bearer '+token}});
+    const j=await r.json();if(!j.ok){$('#aviso').textContent=j.error||'No se pudieron cargar los datos.';return}
+    const h=hoy(),fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'});
+    const lista=(j.visitas||[]).filter(v=>fmt.format(new Date(v.t))===h).reverse();
+    $('#aviso').textContent='';
+    const cont=$('#nombres');cont.style.setProperty('--tam',tam(lista.length));
+    const ids=lista.map(v=>v.id).join(',');if(cont.dataset.ids===ids)return;cont.dataset.ids=ids;
+    cont.innerHTML=lista.map(v=>`<span class="n"${vistos.has(v.id)?' style="animation:none"':''}>${esc(v.nombre)}</span>`).join('');
+    lista.forEach(v=>vistos.add(v.id));
+  }catch(e){$('#aviso').textContent='Sin conexión. Reintentando…'}
+}
+cargar();setInterval(cargar,10000);
+$('#pant').addEventListener('click',()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen()});
+$('#cerrar').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();window.close()});
+let t;document.addEventListener('mousemove',()=>{document.body.classList.remove('oculto');clearTimeout(t);t=setTimeout(()=>document.body.classList.add('oculto'),3000)});
+t=setTimeout(()=>document.body.classList.add('oculto'),3000);
+document.addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')$('#pant').click()});
+</script>
+</body>
+</html>
