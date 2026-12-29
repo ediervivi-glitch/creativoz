@@ -24,7 +24,7 @@ h1{margin:0;font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var
 .n:nth-child(odd){color:#fff}.n:nth-child(even){color:#f7e7a6}
 @keyframes entra{from{opacity:0;transform:translateY(3vh) scale(.96)}}
 .pie{position:fixed;bottom:2.5vh;left:0;right:0;text-align:center;color:var(--mut);font-size:2.2vh}
-.ctl{position:fixed;top:2vh;right:2vw;display:flex;gap:1vw;transition:opacity .4s}
+.ctl{position:fixed;top:2vh;right:2vw;display:flex;gap:1vw;transition:opacity .4s;z-index:10}
 body.oculto .ctl{opacity:0;pointer-events:none}
 .ctl button{font:600 15px Figtree,sans-serif;color:#111;background:var(--gold);border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
 .ctl button.sec{background:rgba(255,255,255,.12);color:#fff}
@@ -67,8 +67,11 @@ async function cargar(){
   }catch(e){$('#aviso').textContent='Sin conexión. Reintentando…'}
 }
 cargar();setInterval(cargar,10000);
-$('#pant').addEventListener('click',()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen()});
-$('#cerrar').addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();window.close()});
+$('#pant').addEventListener('click',()=>{const d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}});
+$('#cerrar').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
+  window.close();setTimeout(()=>{if(!window.closed)location.href='/'},300)});
+document.addEventListener('dblclick',()=>$('#pant').click());
+document.addEventListener('fullscreenchange',()=>{$('#pant').textContent=document.fullscreenElement?'⛶ Salir de pantalla completa':'⛶ Pantalla completa'});
 let t;document.addEventListener('mousemove',()=>{document.body.classList.remove('oculto');clearTimeout(t);t=setTimeout(()=>document.body.classList.add('oculto'),3000)});
 t=setTimeout(()=>document.body.classList.add('oculto'),3000);
 document.addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')$('#pant').click()});
