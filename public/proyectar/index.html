@@ -29,12 +29,15 @@ body.oculto .ctl{opacity:0;pointer-events:none}
 .ctl button{font:600 15px Figtree,sans-serif;color:#111;background:var(--gold);border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
 .ctl button.sec{background:rgba(255,255,255,.12);color:#fff}
 .aviso{font-size:3vh;color:var(--mut)}
+.pide{position:fixed;inset:auto 0 8vh 0;margin:auto;width:max-content;z-index:11;font:700 2.6vh Figtree,sans-serif;color:#111;background:var(--gold);border:0;border-radius:2vh;padding:1.6vh 3vh;cursor:pointer}
+.pide[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.n{animation:none}}
 </style>
 </head>
 <body>
 <div class="fondo"></div>
 <div class="ctl"><button id="pant">⛶ Pantalla completa</button><button class="sec" id="cerrar">Cerrar</button></div>
+<button class="pide" id="pide" hidden>⛶ Haz clic aquí para pantalla completa</button>
 <main class="esc">
   <img class="logo" src="/logo.jpg" alt="CreatiVoz Redes, IPUE Valencia Central">
   <h1>¡Bienvenidos!</h1>
@@ -71,7 +74,9 @@ $('#pant').addEventListener('click',()=>{const d=document.documentElement;if(doc
 $('#cerrar').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
   window.close();setTimeout(()=>{if(!window.closed)location.href='/'},300)});
 document.addEventListener('dblclick',()=>$('#pant').click());
-document.addEventListener('fullscreenchange',()=>{$('#pant').textContent=document.fullscreenElement?'⛶ Salir de pantalla completa':'⛶ Pantalla completa'});
+const pide=$('#pide');if(/[?&]auto=1/.test(location.search)&&!document.fullscreenElement&&!(window.outerHeight>=screen.height-2&&window.outerWidth>=screen.width-2))pide.hidden=false;
+pide.addEventListener('click',()=>{pide.hidden=true;const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen).call(d)});
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)pide.hidden=true;$('#pant').textContent=document.fullscreenElement?'⛶ Salir de pantalla completa':'⛶ Pantalla completa'});
 let t;document.addEventListener('mousemove',()=>{document.body.classList.remove('oculto');clearTimeout(t);t=setTimeout(()=>document.body.classList.add('oculto'),3000)});
 t=setTimeout(()=>document.body.classList.add('oculto'),3000);
 document.addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')$('#pant').click()});
