@@ -74,6 +74,9 @@ $('#pant').addEventListener('click',()=>{const d=document.documentElement;if(doc
 $('#cerrar').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
   window.close();setTimeout(()=>{if(!window.closed)location.href='/'},300)});
 document.addEventListener('dblclick',()=>$('#pant').click());
+// Órdenes desde la app (botones junto a «Proyectar»)
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=document.documentElement;
+  if(e.data==='cv-full'){if(document.fullscreenElement){document.exitFullscreen()}else{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(p&&p.catch)p.catch(()=>{$('#pide').hidden=false})}}});
 const pide=$('#pide');if(/[?&]auto=1/.test(location.search)&&!document.fullscreenElement&&!(window.outerHeight>=screen.height-2&&window.outerWidth>=screen.width-2))pide.hidden=false;
 pide.addEventListener('click',()=>{pide.hidden=true;const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen).call(d)});
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)pide.hidden=true;$('#pant').textContent=document.fullscreenElement?'⛶ Salir de pantalla completa':'⛶ Pantalla completa'});
