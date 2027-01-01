@@ -8,81 +8,101 @@
 <link rel="icon" href="/logo.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Figtree:wght@400;600;700&display=swap">
 <style>
-:root{--gold:#f2c418;--ink:#f4f4f2;--mut:#b5b5ae}
+:root{--gold:#f2c418;--ink:#f4f4f2;--mut:#b5b5ae;--n:1;--pw:calc(100vw / var(--n));--u:min(1vh,calc(var(--pw) / 177.78))}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden}
-body{color:var(--ink);font-family:Figtree,system-ui,sans-serif;background:radial-gradient(ellipse at 50% 30%,#2a2410 0%,#0c0c0b 60%,#000 100%);cursor:default}
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+body{color:var(--ink);font-family:Figtree,system-ui,sans-serif;cursor:default}
 body.oculto{cursor:none}
-.fondo{position:fixed;inset:0;background:url(/logo.jpg) center/cover;opacity:.07;filter:blur(2px)}
-.esc{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4vh 5vw;text-align:center;gap:2.2vh}
-.logo{width:13vh;height:13vh;border-radius:2vh;object-fit:cover;box-shadow:0 1vh 4vh rgba(0,0,0,.6)}
-h1{margin:0;font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var(--gold);font-size:15vh;line-height:.9;letter-spacing:.3vh;text-shadow:0 .6vh 3vh rgba(242,196,24,.25)}
-.sub{margin:0;font-size:3.6vh;color:var(--ink);opacity:.9}
-.linea{width:18vw;height:.5vh;background:var(--gold);border-radius:1vh;opacity:.8}
-.nombres{display:flex;flex-wrap:wrap;justify-content:center;gap:1.6vh 3vw;max-width:92vw;margin-top:1vh}
-.n{font-family:"Bebas Neue",Impact,sans-serif;font-size:var(--tam,9vh);line-height:1.05;letter-spacing:.2vh;animation:entra 1.2s ease both}
+.wall{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));height:100%}
+.panel{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2a2410 0%,#0c0c0b 60%,#000 100%)}
+.panel .fondo{position:absolute;inset:0;background:url(/logo.jpg) center/cover;opacity:.07;filter:blur(2px)}
+.esc{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--u)*4) calc(var(--pw)*.05);text-align:center;gap:calc(var(--u)*2.2)}
+.logo{width:calc(var(--u)*13);height:calc(var(--u)*13);border-radius:calc(var(--u)*2);object-fit:cover;box-shadow:0 calc(var(--u)*1) calc(var(--u)*4) rgba(0,0,0,.6)}
+h1{margin:0;font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;color:var(--gold);font-size:calc(var(--u)*15);line-height:.9;letter-spacing:calc(var(--u)*.3);text-shadow:0 calc(var(--u)*.6) calc(var(--u)*3) rgba(242,196,24,.25)}
+.sub{margin:0;font-size:calc(var(--u)*3.6);color:var(--ink);opacity:.9}
+.linea{width:calc(var(--pw)*.18);height:calc(var(--u)*.5);background:var(--gold);border-radius:calc(var(--u)*1);opacity:.8}
+.nombres{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*1.6) calc(var(--pw)*.03);max-width:calc(var(--pw)*.92);margin-top:calc(var(--u)*1)}
+.n{font-family:"Bebas Neue",Impact,sans-serif;font-size:calc(var(--u)*var(--tam,9));line-height:1.05;letter-spacing:calc(var(--u)*.2);animation:entra 1.2s ease both}
 .n:nth-child(odd){color:#fff}.n:nth-child(even){color:#f7e7a6}
-@keyframes entra{from{opacity:0;transform:translateY(3vh) scale(.96)}}
-.pie{position:fixed;bottom:2.5vh;left:0;right:0;text-align:center;color:var(--mut);font-size:2.2vh}
-.ctl{position:fixed;top:2vh;right:2vw;display:flex;gap:1vw;transition:opacity .4s;z-index:10}
+.n.visto{animation:none}
+@keyframes entra{from{opacity:0;transform:translateY(calc(var(--u)*3)) scale(.96)}}
+.aviso{font-size:calc(var(--u)*3);color:var(--mut)}
+.pie{position:absolute;bottom:calc(var(--u)*2.5);left:0;right:0;text-align:center;color:var(--mut);font-size:calc(var(--u)*2.2)}
+.ctl{position:fixed;top:12px;right:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;transition:opacity .4s;z-index:10;max-width:90vw}
 body.oculto .ctl{opacity:0;pointer-events:none}
 .ctl button{font:600 15px Figtree,sans-serif;color:#111;background:var(--gold);border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
-.ctl button.sec{background:rgba(255,255,255,.12);color:#fff}
-.aviso{font-size:3vh;color:var(--mut)}
-.pide{position:fixed;inset:auto 0 8vh 0;margin:auto;width:max-content;z-index:11;font:700 2.6vh Figtree,sans-serif;color:#111;background:var(--gold);border:0;border-radius:2vh;padding:1.6vh 3vh;cursor:pointer}
+.ctl button.sec{background:rgba(255,255,255,.14);color:#fff}
+.ctl .rep{display:flex;gap:4px;align-items:center;background:rgba(0,0,0,.6);border-radius:12px;padding:4px 6px;color:#fff;font:600 14px Figtree,sans-serif}
+.ctl .rep button{padding:6px 11px;background:rgba(255,255,255,.14);color:#fff}
+.ctl .rep button.on{background:var(--gold);color:#111}
+.pide{position:fixed;inset:auto 0 8vh 0;margin:auto;width:max-content;z-index:11;font:700 20px Figtree,sans-serif;color:#111;background:var(--gold);border:0;border-radius:16px;padding:14px 24px;cursor:pointer}
 .pide[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.n{animation:none}}
 </style>
 </head>
 <body>
-<div class="fondo"></div>
-<div class="ctl"><button id="pant">⛶ Pantalla completa</button><button class="sec" id="cerrar">Cerrar</button></div>
+<div class="ctl">
+  <div class="rep" role="group" aria-label="Pantallas del splitter">Pantallas: <button data-rep="1">1</button><button data-rep="2">2</button><button data-rep="3">3</button><button data-rep="4">4</button></div>
+  <button id="pant">⛶ Pantalla completa</button><button class="sec" id="cerrar">Cerrar</button>
+</div>
 <button class="pide" id="pide" hidden>⛶ Haz clic aquí para pantalla completa</button>
-<main class="esc">
-  <img class="logo" src="/logo.jpg" alt="CreatiVoz Redes, IPUE Valencia Central">
-  <h1>¡Bienvenidos!</h1>
-  <p class="sub">Nos alegra mucho tenerte hoy con nosotros</p>
-  <div class="linea"></div>
-  <div class="nombres" id="nombres"></div>
-  <p class="aviso" id="aviso"></p>
-</main>
-<div class="pie">IPUE Valencia Central · <span id="fecha"></span></div>
+<main class="wall" id="wall"></main>
+<template id="tpl">
+  <section class="panel"><div class="fondo"></div>
+    <div class="esc">
+      <img class="logo" src="/logo.jpg" alt="CreatiVoz Redes, IPUE Valencia Central">
+      <h1>¡Bienvenidos!</h1>
+      <p class="sub">Nos alegra mucho tenerte hoy con nosotros</p>
+      <div class="linea"></div>
+      <div class="nombres"></div>
+      <p class="aviso"></p>
+    </div>
+    <div class="pie">IPUE Valencia Central · <span class="fecha"></span></div>
+  </section>
+</template>
 <script>
-const $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 let token='';try{token=localStorage.getItem('cv-token')||sessionStorage.getItem('cv-token')||''}catch(e){}
 const hoy=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
 const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let vistos=new Set();
-function tam(n){return n<=2?'13vh':n<=4?'11vh':n<=8?'8.5vh':n<=14?'6.5vh':n<=24?'5vh':'3.8vh'}
+const qs=new URLSearchParams(location.search);
+// Copias lado a lado: para splitters que reparten una imagen entre varias pantallas (videowall)
+let rep=+qs.get('rep')||0;if(!rep){try{rep=+localStorage.getItem('cv-proy-rep')||1}catch(e){rep=1}}
+let lista=[],vistos=new Set(),aviso='';
+function tam(n){return n<=2?13:n<=4?11:n<=8?8.5:n<=14?6.5:n<=24?5:3.8}
+function montar(){rep=Math.max(1,Math.min(4,rep));document.documentElement.style.setProperty('--n',rep);
+  $('#wall').innerHTML='';for(let i=0;i<rep;i++)$('#wall').appendChild($('#tpl').content.cloneNode(true));
+  $$('.rep button').forEach(b=>b.classList.toggle('on',+b.dataset.rep===rep));pintar(true)}
+function pintar(todo){
+  const f=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $$('.fecha').forEach(e=>e.textContent=f);$$('.aviso').forEach(e=>e.textContent=aviso);
+  const html=lista.map(v=>`<span class="n${vistos.has(v.id)?' visto':''}">${esc(v.nombre)}</span>`).join('');
+  $$('.nombres').forEach(c=>{c.style.setProperty('--tam',tam(lista.length));if(todo||c.dataset.h!==html){c.innerHTML=html;c.dataset.h=html}});
+  lista.forEach(v=>vistos.add(v.id))}
 async function cargar(){
-  $('#fecha').textContent=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  if(!token){$('#aviso').textContent='Abre esta pantalla desde la cuenta del ordenador de CreatiVoz.';return}
-  try{
-    const r=await fetch('/api/ujieres/visitas?t='+Date.now(),{headers:{Authorization:'Bearer '+token}});
-    const j=await r.json();if(!j.ok){$('#aviso').textContent=j.error||'No se pudieron cargar los datos.';return}
+  if(!token){aviso='Abre esta pantalla desde la cuenta del ordenador de CreatiVoz.';pintar();return}
+  try{const r=await fetch('/api/ujieres/visitas?t='+Date.now(),{headers:{Authorization:'Bearer '+token}});const j=await r.json();
+    if(!j.ok){aviso=j.error||'No se pudieron cargar los datos.';pintar();return}
     const h=hoy(),fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'});
-    const lista=(j.visitas||[]).filter(v=>fmt.format(new Date(v.t))===h).reverse();
-    $('#aviso').textContent='';
-    const cont=$('#nombres');cont.style.setProperty('--tam',tam(lista.length));
-    const ids=lista.map(v=>v.id).join(',');if(cont.dataset.ids===ids)return;cont.dataset.ids=ids;
-    cont.innerHTML=lista.map(v=>`<span class="n"${vistos.has(v.id)?' style="animation:none"':''}>${esc(v.nombre)}</span>`).join('');
-    lista.forEach(v=>vistos.add(v.id));
-  }catch(e){$('#aviso').textContent='Sin conexión. Reintentando…'}
-}
-cargar();setInterval(cargar,10000);
-$('#pant').addEventListener('click',()=>{const d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{(d.requestFullscreen||d.webkitRequestFullscreen).call(d)}});
-$('#cerrar').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}
-  window.close();setTimeout(()=>{if(!window.closed)location.href='/'},300)});
-document.addEventListener('dblclick',()=>$('#pant').click());
+    const nueva=(j.visitas||[]).filter(v=>fmt.format(new Date(v.t))===h).reverse();aviso='';
+    if(nueva.map(v=>v.id+v.nombre).join()!==lista.map(v=>v.id+v.nombre).join()){lista=nueva}pintar()}
+  catch(e){aviso='Sin conexión. Reintentando…';pintar()}}
+montar();cargar();setInterval(cargar,10000);
+$('.rep').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(!b)return;rep=+b.dataset.rep;try{localStorage.setItem('cv-proy-rep',rep)}catch(x){}vistos=new Set(lista.map(v=>v.id));montar()});
+function pantallaCompleta(){const d=document.documentElement;if(document.fullscreenElement||document.webkitFullscreenElement){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}else{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(p&&p.catch)p.catch(()=>{$('#pide').hidden=false})}}
+$('#pant').addEventListener('click',pantallaCompleta);
+$('#cerrar').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}window.close();setTimeout(()=>{if(!window.closed)location.href='/'},300)});
+document.addEventListener('dblclick',pantallaCompleta);
+document.addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')pantallaCompleta()});
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)$('#pide').hidden=true;$('#pant').textContent=document.fullscreenElement?'⛶ Salir de pantalla completa':'⛶ Pantalla completa'});
+const pide=$('#pide');if(qs.get('auto')==='1'&&!document.fullscreenElement&&!(window.outerHeight>=screen.height-2&&window.outerWidth>=screen.width-2))pide.hidden=false;
+pide.addEventListener('click',()=>{pide.hidden=true;pantallaCompleta()});
 // Órdenes desde la app (botones junto a «Proyectar»)
-window.addEventListener('message',e=>{if(e.origin!==location.origin)return;const d=document.documentElement;
-  if(e.data==='cv-full'){if(document.fullscreenElement){document.exitFullscreen()}else{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d);if(p&&p.catch)p.catch(()=>{$('#pide').hidden=false})}}});
-const pide=$('#pide');if(/[?&]auto=1/.test(location.search)&&!document.fullscreenElement&&!(window.outerHeight>=screen.height-2&&window.outerWidth>=screen.width-2))pide.hidden=false;
-pide.addEventListener('click',()=>{pide.hidden=true;const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen).call(d)});
-document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)pide.hidden=true;$('#pant').textContent=document.fullscreenElement?'⛶ Salir de pantalla completa':'⛶ Pantalla completa'});
+window.addEventListener('message',e=>{if(e.origin!==location.origin)return;
+  if(e.data==='cv-full')pantallaCompleta();
+  if(e.data&&e.data.rep){rep=+e.data.rep;vistos=new Set(lista.map(v=>v.id));montar()}});
 let t;document.addEventListener('mousemove',()=>{document.body.classList.remove('oculto');clearTimeout(t);t=setTimeout(()=>document.body.classList.add('oculto'),3000)});
 t=setTimeout(()=>document.body.classList.add('oculto'),3000);
-document.addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')$('#pant').click()});
 </script>
 </body>
 </html>

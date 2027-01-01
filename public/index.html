@@ -210,7 +210,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .pctabs button{font-weight:700;font-size:16px}.pctabs button.on{background:var(--gold);color:#111;border-color:var(--gold)}
 #ujv{margin-top:16px}.ujhead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}.ujhead h2{margin:0;font-size:34px}
 .ujhead a{color:var(--gold)}#ujcopy{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
-.ujstats{display:flex;gap:18px;font-size:15px;color:var(--mut)}.ujright{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}#ujfull,#ujcerrar{min-height:48px;font-weight:700}#ujfull[hidden],#ujcerrar[hidden]{display:none}#ujproy{font-size:17px;padding:0 20px;min-height:48px}.ujstats b{color:var(--gold);font-size:22px}
+.ujstats{display:flex;gap:18px;font-size:15px;color:var(--mut)}.ujright{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}.ujrep{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:14px}#ujrep{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;padding:0 10px;font-size:16px}#ujfull,#ujcerrar{min-height:48px;font-weight:700}#ujfull[hidden],#ujcerrar[hidden]{display:none}#ujproy{font-size:17px;padding:0 20px;min-height:48px}.ujstats b{color:var(--gold);font-size:22px}
 .ujtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
 #ujq{flex:1;min-width:240px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
 .ujtools label{display:flex;gap:6px;align-items:center;color:var(--mut)}
@@ -479,7 +479,8 @@ let pcTab='cuadrante',visitas=[];
 let projWins=[];
 function marcaProy(){projWins=projWins.filter(w=>w&&!w.closed);const on=projWins.length>0;if($('#ujfull')){$('#ujfull').hidden=!on;$('#ujcerrar').hidden=!on}}
 setInterval(marcaProy,1500);
-function abrirProy(url,nombre,feat){const w=window.open(url,nombre,feat);if(w){projWins.push(w)}marcaProy();return w}
+const repProy=()=>{let r=1;try{r=+localStorage.getItem('cv-proy-rep')||1}catch(e){}return r};
+function abrirProy(url,nombre,feat){url+=(url.includes('?')?'&':'?')+'rep='+repProy();const w=window.open(url,nombre,feat);if(w){projWins.push(w)}marcaProy();return w}
 async function proyectar(){
   if('getScreenDetails' in window){
     try{const sd=await window.getScreenDetails(),otras=sd.screens.filter(s=>s!==sd.currentScreen);
@@ -514,13 +515,14 @@ function renderUj(){const q=lc(norm(($('#ujq')&&$('#ujq').value)||''));
   const fila=v=>{const d=new Date(v.t);
     return `<tr><td>${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}<small>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></td>
       <td><b>${esc(v.nombre)}</b></td><td class="uja"><button data-vac="editar|${v.id}">✏️ Editar</button><button data-vac="borrar|${v.id}" aria-label="Borrar">🗑️</button></td></tr>`};
-  if(!$('#ujq'))$('#ujv').innerHTML=`<div class="ujhead"><div><h2>🙋 Ujieres · Visitas nuevas</h2><p class="uvac">Datos recogidos en el formulario de ujieres: <a href="${url}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//,''))}</a> <button id="ujcopy">Copiar enlace</button></p></div><div class="ujright"><div class="ujstats" id="ujstats"></div><button class="pri" id="ujproy">📽️ Proyectar</button><button id="ujfull" hidden>⛶ Pantalla completa</button><button id="ujcerrar" hidden>✖ Cerrar proyección</button></div></div>
+  if(!$('#ujq'))$('#ujv').innerHTML=`<div class="ujhead"><div><h2>🙋 Ujieres · Visitas nuevas</h2><p class="uvac">Datos recogidos en el formulario de ujieres: <a href="${url}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//,''))}</a> <button id="ujcopy">Copiar enlace</button></p></div><div class="ujright"><div class="ujstats" id="ujstats"></div><label class="ujrep">Pantallas (splitter) <select id="ujrep"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><button class="pri" id="ujproy">📽️ Proyectar</button><button id="ujfull" hidden>⛶ Pantalla completa</button><button id="ujcerrar" hidden>✖ Cerrar proyección</button></div></div>
     <div class="ujtools"><input id="ujq" type="search" placeholder="Buscar por nombre…"><button id="ujcsv">⬇️ Descargar (CSV)</button><button id="ujrel">🔄 Actualizar</button></div>
     <div id="ujtab"></div>`;
+  if($('#ujrep'))$('#ujrep').value=String(repProy());
   $('#ujstats').innerHTML=`<span><b>${visitas.length}</b> en total</span><span><b>${visitas.filter(v=>v.t>=mes.getTime()).length}</b> este mes</span>`;
   $('#ujtab').innerHTML=l.length?`<table class="ujt"><thead><tr><th>Fecha</th><th>Nombre y apellidos</th><th></th></tr></thead><tbody>${l.map(fila).join('')}</tbody></table>`:'<p class="uvac">Todavía no hay visitas registradas.</p>'}
 $('#ujv').addEventListener('input',e=>{if(e.target.id==='ujq')renderUj()});
-$('#ujv').addEventListener('change',e=>{if(e.target.id==='ujp')renderUj()});
+$('#ujv').addEventListener('change',e=>{if(e.target.id==='ujp')renderUj();if(e.target.id==='ujrep'){try{localStorage.setItem('cv-proy-rep',e.target.value)}catch(x){}marcaProy();projWins.forEach(w=>w.postMessage({rep:+e.target.value},location.origin))}});
 $('#ujv').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='ujrel')return cargarVisitas();
   if(b.id==='ujproy'){proyectar();return}
