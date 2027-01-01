@@ -480,13 +480,18 @@ let projWins=[];
 function marcaProy(){projWins=projWins.filter(w=>w&&!w.closed);const on=projWins.length>0;if($('#ujfull')){$('#ujfull').hidden=!on;$('#ujcerrar').hidden=!on}}
 setInterval(marcaProy,1500);
 const repProy=()=>{let r=1;try{r=+localStorage.getItem('cv-proy-rep')||1}catch(e){}return r};
-function abrirProy(url,nombre,feat){url+=(url.includes('?')?'&':'?')+'rep='+repProy();const w=window.open(url,nombre,feat);if(w){projWins.push(w)}marcaProy();return w}
+function abrirProy(url,nombre,feat){url+=(url.includes('?')?'&':'?')+'rep='+repProy();const w=window.open(url,nombre,feat);if(w&&!projWins.includes(w)){projWins.push(w)}marcaProy();return w}
+let proyPend=[];
+function sigPend(){const s=proyPend.shift();const w=abrirProy('/proyectar/?auto=1','creativoz-proyectar-'+s.availLeft+'x'+s.availTop,`popup,fullscreen,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight}`);
+  if(!w){proyPend.unshift(s);return false}return true}
+function textoProy(){const b=$('#ujproy');if(b)b.textContent=proyPend.length?`📽️ Abrir en ${proyPend[0].label||'siguiente pantalla'} (faltan ${proyPend.length})`:'📽️ Proyectar'}
 async function proyectar(){
+  if(proyPend.length){const ok=sigPend();textoProy();toast(ok?(proyPend.length?`Abierta. Pulsa otra vez para ${proyPend[0].label||'la siguiente'}.`:'📽️ Ya se proyecta en todas las pantallas.'):'El navegador bloqueó la ventana. Permite las ventanas emergentes para este sitio.');return}
   if('getScreenDetails' in window){
     try{const sd=await window.getScreenDetails(),otras=sd.screens.filter(s=>s!==sd.currentScreen);
-      if(otras.length){let n=0;
-        otras.forEach((s,i)=>{const w=abrirProy('/proyectar/?auto=1','creativoz-proyectar-'+i,`popup,fullscreen,left=${s.availLeft},top=${s.availTop},width=${s.availWidth},height=${s.availHeight}`);if(w)n++});
-        toast(n?`📽️ Proyectando en ${n} pantalla${n>1?'s':''}: ${otras.map(s=>s.label||(s.width+'×'+s.height)).join(', ')}`:'El navegador bloqueó las ventanas. Permite las ventanas emergentes para creativoz.app.');return}
+      if(otras.length){proyPend=otras.slice();let n=0;while(proyPend.length&&sigPend())n++;textoProy();
+        toast(!proyPend.length?`📽️ Proyectando en ${n} pantalla${n>1?'s':''}: ${otras.map(s=>s.label||(s.width+'×'+s.height)).join(', ')}`
+          :`📽️ Abierta en ${n} de ${otras.length} pantallas. El navegador solo deja abrir una ventana por clic: pulsa el botón amarillo otra vez para cada pantalla (o permite siempre las ventanas emergentes de este sitio).`);return}
       toast('Solo hay una pantalla conectada. Se abre aquí la proyección.')}
     catch(e){toast('Para usar todas las pantallas, permite «Administrar ventanas» a creativoz.app cuando el navegador lo pregunte.')}}
   else toast('Este navegador no detecta pantallas: arrastra la ventana al proyector (mejor con Chrome o Edge).');
@@ -527,7 +532,7 @@ $('#ujv').addEventListener('click',async e=>{const b=e.target.closest('button');
   if(b.id==='ujrel')return cargarVisitas();
   if(b.id==='ujproy'){proyectar();return}
   if(b.id==='ujfull'){marcaProy();projWins.forEach(w=>{try{w.postMessage('cv-full',{targetOrigin:location.origin,delegate:'fullscreen'})}catch(x){w.postMessage('cv-full',location.origin)}});return}
-  if(b.id==='ujcerrar'){projWins.forEach(w=>{try{w.close()}catch(x){}});projWins=[];marcaProy();toast('Proyección cerrada');return}
+  if(b.id==='ujcerrar'){projWins.forEach(w=>{try{w.close()}catch(x){}});projWins=[];proyPend=[];textoProy();marcaProy();toast('Proyección cerrada');return}
   if(b.id==='ujcopy'){try{await navigator.clipboard.writeText(location.origin+'/ujieres');toast('Enlace copiado')}catch(x){}return}
   if(b.id==='ujcsv'){const c=s=>'"'+String(s||'').replace(/"/g,'""')+'"',rows=[['Fecha','Nombre y apellidos']].concat(visitas.map(v=>[new Date(v.t).toLocaleString('es-ES'),v.nombre]));
     const blob=new Blob(['\ufeff'+rows.map(r=>r.map(c).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='visitas-ujieres.csv';a.click();return}
