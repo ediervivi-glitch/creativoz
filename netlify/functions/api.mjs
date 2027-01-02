@@ -149,7 +149,18 @@ export default async (req) => {
     const yo = await usuarioDe(req);
     if (!yo) return fallo("Inicia sesión para continuar.", 401);
 
-    if (ruta === "yo") return json({ ok: true, usuario: publico(yo) });
+    if (ruta === "yo") { const c = (await store().get("config", { type: "json" })) || {}; return json({ ok: true, usuario: publico(yo), grupoWa: c.grupoWa || "" }); }
+
+    // Enlace del grupo de WhatsApp del equipo (lo pone el administrador)
+    if (ruta === "grupo-wa") {
+      if (!esAdmin(yo)) return fallo("Solo el administrador puede hacer esto.", 403);
+      let url = String(body.url || "").trim();
+      const m = /https:\/\/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9]{10,40})/.exec(url);
+      if (url && !m) return fallo("Pega el enlace de invitación del grupo (empieza por https://chat.whatsapp.com/).");
+      url = m ? "https://chat.whatsapp.com/" + m[1] : "";
+      await modificar("config", () => ({}), (c) => { c.grupoWa = url; });
+      return json({ ok: true, grupoWa: url });
+    }
 
     // Eventos del Google Calendar de la iglesia, por día (se guardan 10 minutos)
     if (ruta === "cal-eventos") {

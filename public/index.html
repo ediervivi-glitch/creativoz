@@ -326,6 +326,11 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
     <label for="pcN">Nombre que se mostrará</label><input id="pcN" autocomplete="off" placeholder="CreatiVoz">
     <label for="pcC">Contraseña (mínimo 6 caracteres)</label><input id="pcC" type="password" autocomplete="new-password">
     <button type="button" class="pri" id="pcOk">Crear cuenta</button><div class="amsg" id="pcMsg"></div>
+  </details>
+  <details class="pcbox" id="gwbox"><summary>💬 Grupo de WhatsApp del equipo</summary>
+    <p class="uvac">Pega el <b>enlace de invitación</b> del grupo (en WhatsApp: info del grupo → <i>Invitar mediante enlace</i>). Al apuntarse, el botón de WhatsApp copiará el mensaje y abrirá directamente este grupo.</p>
+    <label for="gwU">Enlace del grupo</label><input id="gwU" autocomplete="off" autocapitalize="none" inputmode="url" placeholder="https://chat.whatsapp.com/…">
+    <button type="button" class="pri" id="gwOk">Guardar enlace</button><div class="amsg" id="gwMsg"></div>
   </details><input id="ubus" type="search" placeholder="Buscar por nombre o móvil" autocomplete="off"><div id="ulist"></div></div>
 </div></div>
 <div class="ov" id="nov" role="dialog" aria-modal="true" aria-labelledby="ntit"><div class="sheet">
@@ -375,9 +380,12 @@ function personalTxt(n,k,r){const[y,m,d]=k.split('-').map(Number),dt=new Date(y,
 function aviso(n,k,r,quita,f,tel){pend=f||null;const t=grupoTxt(n,k,r,quita);
   if(tel){const pt=personalTxt(n,k,r);$('#wavt').textContent='Avisa a '+n.split(' ')[0];$('#wtxt').innerHTML='Envíale este mensaje por WhatsApp a su número (+'+esc(tel)+'). <b>Solo se guarda si lo envías</b>; si cancelas, no queda registrado.';
     $('#wmsg').textContent=pt;$('#wgo').textContent='Enviar a '+n.split(' ')[0]+' por WhatsApp';$('#wgo').href='https://wa.me/'+tel+'?text='+encodeURIComponent(pt);
-    $('#wgrp').hidden=false;$('#wgrp').href='https://wa.me/?text='+encodeURIComponent(t)}
+    $('#wgrp').hidden=false;$('#wgrp').textContent=grupoWa?'Enviar al grupo del equipo en su lugar':'Enviar al grupo en su lugar';$('#wgrp').href=grupoWa||'https://wa.me/?text='+encodeURIComponent(t);wCopia=grupoWa?t:''}
   else{$('#wavt').textContent='Avisa al grupo';$('#wtxt').innerHTML='Envía este mensaje al grupo de WhatsApp del equipo. Al pulsar el botón, elige el grupo y envíalo. <b>Solo se guarda si lo envías</b>; si cancelas, no queda registrado.';
-    $('#wmsg').textContent=t;$('#wgo').textContent='Enviar por WhatsApp';$('#wgo').href='https://wa.me/?text='+encodeURIComponent(t);$('#wgrp').hidden=true}
+    $('#wmsg').textContent=t;
+    if(grupoWa){$('#wtxt').innerHTML='Al pulsar el botón, <b>el mensaje se copia</b> y se abre el grupo del equipo: mantén pulsado en el cuadro de escribir, <b>Pegar</b> y enviar. <b>Solo se guarda si lo envías</b>; si cancelas, no queda registrado.';
+      $('#wgo').textContent='📋 Copiar y abrir el grupo';$('#wgo').href=grupoWa;wCopia=t;$('#wgrp').hidden=false;$('#wgrp').textContent='Elegir otro chat';$('#wgrp').href='https://wa.me/?text='+encodeURIComponent(t)}
+    else{$('#wgo').textContent='Enviar por WhatsApp';$('#wgo').href='https://wa.me/?text='+encodeURIComponent(t);$('#wgrp').hidden=true;wCopia=''}}
   hold=true;$('#wov').classList.add('on');setTimeout(()=>$('#wgo').focus(),30)}
 function cerrarAviso(enviado){$('#wov').classList.remove('on');hold=false;
   if(enviado){pend=null;if(held){held=false;save()}return}
@@ -387,8 +395,13 @@ function cerrarAviso(enviado){$('#wov').classList.remove('on');hold=false;
     try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
   pend=null;render();status('No se ha guardado: no se envió el aviso por WhatsApp.')}
 $('#wcl').addEventListener('click',()=>cerrarAviso(false));
-$('#wgo').addEventListener('click',()=>setTimeout(()=>cerrarAviso(true),400));
-$('#wgrp').addEventListener('click',()=>setTimeout(()=>cerrarAviso(true),400));
+let grupoWa='',wCopia='';try{grupoWa=localStorage.getItem('cv-grupowa')||''}catch(e){}
+function ponGrupo(u){grupoWa=u||'';try{localStorage.setItem('cv-grupowa',grupoWa)}catch(e){}if($('#gwU')&&document.activeElement!==$('#gwU'))$('#gwU').value=grupoWa}
+function copiar(t){let ok=false;try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);ok=document.execCommand('copy');ta.remove()}catch(e){}
+  try{if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>{})}catch(e){}return ok}
+$('#wgo').addEventListener('click',()=>{if(wCopia&&$('#wgo').href===grupoWa){copiar(wCopia);toast('📋 Mensaje copiado. En el grupo: mantén pulsado → Pegar → Enviar.')}setTimeout(()=>cerrarAviso(true),400)});
+$('#wgrp').addEventListener('click',()=>{if(wCopia&&$('#wgrp').href===grupoWa){copiar(wCopia);toast('📋 Mensaje copiado. En el grupo: mantén pulsado → Pegar → Enviar.')}setTimeout(()=>cerrarAviso(true),400)});
+$('#gwOk').addEventListener('click',async()=>{const m=$('#gwMsg');m.classList.remove('ok');try{const j=await req('grupo-wa',{url:$('#gwU').value});ponGrupo(j.grupoWa);m.textContent=j.grupoWa?'✅ Guardado. Los mensajes de WhatsApp irán a este grupo.':'Enlace borrado.';m.classList.add('ok')}catch(x){m.textContent=x.message}});
 function waLink(n,k,r){const t=telOf(n);if(!t)return '';const[y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d),h=hora(dt);
   const txt=`Hola ${n}, quedas apuntado/a para ${RN[r]} el ${NDIA[dt.getDay()].toLowerCase()} ${fmt(dt)}${h?' a las '+h:''}. ¡Gracias por servir!`;
   return 'https://wa.me/'+t+'?text='+encodeURIComponent(txt)}
@@ -694,7 +707,7 @@ async function entrar(j){token=j.token;usuario=j.usuario;setK(LTK,token);verAuth
   if($('#verus'))$('#verus').addEventListener('click',abrirUsuarios);
   $('#salir').addEventListener('click',()=>salir(false));$('#campana').addEventListener('click',abrirAvisos);
   try{const kb='cv-bienvenida-'+usuario.tel;if(!localStorage.getItem(kb)&&(usuario.creado||0)>1798027200000){localStorage.setItem(kb,'1');setTimeout(()=>bienvenida(usuario.nombre.split(' ')[0],false),2200)}}catch(e){}
-  activarAvisos(false);cargarBuzon(true);comprobarVersion();cargarEquipo();limpiarNotis();
+  activarAvisos(false);cargarBuzon(true);refrescarYo();comprobarVersion();cargarEquipo();limpiarNotis();
   if(usuario.admin){$('#adm').hidden=false;cargarUsuarios();if(/[?&]usuarios/.test(location.search))setTimeout(abrirUsuarios,300)}
   await cargar()}
 $('#fEntrar').addEventListener('submit',async e=>{e.preventDefault();verAuth(true,'Entrando…',true);
@@ -807,7 +820,7 @@ $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-u
 async function cargar(){
   try{const srv=await api();base=cp(srv);state=cp(srv);renderHrs();render();status('');if(pending){pending=false;push()}}
   catch(e){if(e.message!=='sesion'){status('Sin conexión. Se reintentará.');setTimeout(cargar,20000)}}}
-async function refrescarYo(){try{const j=await req('yo');if(j.usuario&&j.usuario.nombre!==usuario.nombre){usuario.nombre=j.usuario.nombre;ponUsuario();if($('#ubar b'))$('#ubar b').textContent=usuario.nombre;render()}}catch(e){}}
+async function refrescarYo(){try{const j=await req('yo');if('grupoWa' in j)ponGrupo(j.grupoWa);if(j.usuario&&j.usuario.nombre!==usuario.nombre){usuario.nombre=j.usuario.nombre;ponUsuario();if($('#ubar b'))$('#ubar b').textContent=usuario.nombre;render()}}catch(e){}}
 setInterval(()=>{if(usuario){pull();cargarBuzon();refrescarYo();if(usuario.admin)cargarUsuarios()}},30000);
 setInterval(()=>{if(usuario){comprobarVersion();cargarEquipo()}},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&usuario){pull();cargarBuzon();comprobarVersion();limpiarNotis()}});
