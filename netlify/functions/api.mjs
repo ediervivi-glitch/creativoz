@@ -1,7 +1,7 @@
 // CreatiVoz · Proyección y sonido: cuentas del equipo y apuntes, guardados en Netlify Blobs
 import crypto from "node:crypto";
 import { parseICS } from "../lib/ical.mjs";
-import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido, cerrarEnMoviles, inicioCulto } from "../lib/comun.mjs";
+import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido, cerrarEnMoviles, inicioCulto, telsTodos } from "../lib/comun.mjs";
 
 const vacio = () => ({ horas: { "0": "11:00", "2": "20:00", "4": "20:00", "6": "19:00" }, disp: {}, tel: {} });
 const igual = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -360,6 +360,8 @@ export default async (req) => {
       if (acc === "borrar") await modificar("bloqueados", () => ({}), (bl) => { bl[tel] = { nombre: res.nombre, t: Date.now(), por: yo.tel }; });
       if ((acc === "aprobar" || acc === "borrar") && res.pendiente) await retirarSolicitud(tel, res.nombre);
       if (acc === "aprobar") await avisar([tel], { title: "¡Bienvenido a CreatiVoz!", body: "Tu cuenta ha sido aprobada. Ya puedes apuntarte a los cultos.", url: "/", tag: "aprobado" });
+      // Aviso a todo el equipo: hay una persona nueva
+      if (acc === "aprobar" && res.pendiente) await avisar((await telsTodos()).filter((t) => t !== tel), { title: "👋 Nuevo en el equipo", body: `${res.nombre} se ha registrado en CreatiVoz. ¡Dale la bienvenida!`, url: "/", tag: "nuevo-" + tel, caducaEn: Date.now() + 3 * 864e5 });
       return json({ ok: true });
     }
     return fallo("No encontrado", 404);

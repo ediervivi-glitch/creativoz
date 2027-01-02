@@ -772,7 +772,7 @@ function serviciosDe(nombre){const hoy=key(new Date()),r=[];let pas=0;
 function renderUsuarios(){if(!udata)return;const{us,bl}=udata,q=lc(norm($('#ubus').value||'')),qd=q.replace(/\D/g,'');
   const pasa=u=>!q||lc(u.nombre).includes(q)||(qd&&String(u.tel).includes(qd));
   const pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado'),adm=ok.filter(u=>u.admin).length;
-  $('#ures').innerHTML=`<div class="ucnt"><span><b>${ok.length}</b> en el equipo</span><span><b>${pend.length}</b> pendiente${pend.length===1?'':'s'}</span><span><b>${adm}</b> admin</span><span><b>${bl.length}</b> bloqueado${bl.length===1?'':'s'}</span></div>`;
+  $('#ures').innerHTML=`<div class="ucnt"><span><b>${ok.length}</b> en el equipo</span><span><b>${pend.length}</b> pendiente${pend.length===1?'':'s'}</span><span><b>${adm}</b> admin</span></div>`;
   const tarjeta=(u,bt)=>{const sv=serviciosDe(u.nombre),wa=u.soloPc?'':`<a class="wa" href="https://wa.me/${esc(u.tel)}" target="_blank" rel="noopener">WhatsApp</a>`;
     const prox=sv.prox.slice(0,4).map(([k,rn])=>{const[y,m,d]=k.split('-').map(Number),dt=new Date(y,m-1,d);return `${NDIA[dt.getDay()].slice(0,3)} ${fmt(dt)} · ${rn}`}).join(' · ');
     return `<div class="ucard"><div class="un"><b>${esc(u.nombre)}</b>${u.fijo?'<span class="tag">admin principal</span>':u.admin?'<span class="tag">admin</span>':''}${u.tel===usuario.tel?'<span class="tag yo">tú</span>':''}</div>
@@ -783,7 +783,7 @@ function renderUsuarios(){if(!udata)return;const{us,bl}=udata,q=lc(norm($('#ubus
   const P=pend.filter(pasa),O=ok.filter(pasa),B=bl.filter(x=>pasa({nombre:x.nombre||'',tel:x.tel}));
   $('#ulist').innerHTML=(pend.length?'<h4 class="usec pend">Pendientes de aprobar ('+P.length+')</h4>'+(P.map(u=>tarjeta(u,`<button class="pri" data-ua="aprobar|${u.tel}">Aprobar</button><button data-ua="borrar|${u.tel}">Rechazar</button>`)).join('')||'<p class="uvac">Ninguno coincide.</p>'):'<p class="uvac">No hay solicitudes pendientes.</p>')+
     '<h4 class="usec">Equipo ('+O.length+')</h4>'+(O.map(u=>tarjeta(u,`<button data-ua="renombrar|${u.tel}">✏️ Editar nombre</button>`+(u.tel===usuario.tel?'':u.fijo?`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button>`:`<button data-ua="codigo|${u.tel}">🔑 Contraseña</button><button data-ua="admin|${u.tel}">${u.admin?'Quitar admin':'Hacer admin'}</button><button data-ua="borrar|${u.tel}">Quitar</button>`))).join('')||'<p class="uvac">Ninguno coincide.</p>')+
-    (bl.length?'<h4 class="usec">Números bloqueados ('+B.length+')</h4>'+B.map(x=>`<div class="ucard"><div class="un"><b>${esc(x.nombre||'Sin nombre')}</b></div><div class="ui">📱 +${esc(x.tel)} · eliminado el ${fCorta(x.t)}</div><div class="ub"><button data-ua="desbloquear|${x.tel}">Desbloquear</button></div></div>`).join(''):'')}
+    (bl.length?(verBloq?'<h4 class="usec">Números bloqueados ('+B.length+') <button data-ua="verbloq|0">Ocultar</button></h4>':'<p class="uvac"><button data-ua="verbloq|1">🔒 Ver números bloqueados ('+bl.length+')</button></p>')+(verBloq?'':'<!--')+B.map(x=>`<div class="ucard"><div class="un"><b>${esc(x.nombre||'Sin nombre')}</b></div><div class="ui">📱 +${esc(x.tel)} · eliminado el ${fCorta(x.t)}</div><div class="ub"><button data-ua="desbloquear|${x.tel}">Desbloquear</button></div></div>`).join('')+(verBloq?'':'-->'):'')}
 function abrirUsuarios(){$('#uv').classList.add('on');renderUsuarios();cargarUsuarios()}
 async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
   try{const rr=await req('usuarios'),us=rr.usuarios,bl=rr.bloqueados||[],pend=us.filter(u=>u.estado!=='aprobado'),ok=us.filter(u=>u.estado==='aprobado');
@@ -793,7 +793,9 @@ async function cargarUsuarios(){if(!usuario||!usuario.admin)return;
     try{const reg=await navigator.serviceWorker.getRegistration();if(reg)(await reg.getNotifications()).forEach(x=>{if(esSol(x.title)&&!pend.some(u=>x.tag==='registro-'+u.tel||String(x.body).startsWith(u.nombre+' ')))x.close()})}catch(e){}
     avisos=avisos.filter(a=>!esSol(a.title)||pend.some(u=>a.tag==='registro-'+u.tel||String(a.body).startsWith(u.nombre+' ')));marcaCampana();if($('#nov').classList.contains('on'))renderNov()}
   catch(e){}}
+let verBloq=false;
 $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b)return;const[accion,tel]=b.dataset.ua.split('|');
+  if(accion==='verbloq'){verBloq=tel==='1';renderUsuarios();return}
   if(accion==='borrar'&&!confirm('¿Seguro? La cuenta se eliminará y ese número no podrá volver a registrarse (podrás desbloquearlo después).'))return;
   if(accion==='renombrar'){const u=(udata&&udata.us||[]).find(x=>x.tel===tel);const n=prompt('Corrige el nombre y apellidos:',u?u.nombre:'');if(n===null)return;
     if(norm(n).length<2){toast('Escribe un nombre válido.');return}
