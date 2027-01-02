@@ -44,6 +44,9 @@ small{color:var(--mut);font-size:13px}
   <form id="f" novalidate>
     <label for="nombre">Nombre y apellidos *</label>
     <input id="nombre" autocomplete="off" required placeholder="Ej.: Laura Gómez">
+    <label for="tel">Móvil</label>
+    <input id="tel" type="tel" inputmode="tel" autocomplete="off" placeholder="Ej.: 612 345 678">
+    <small>No se muestra en las pantallas de la iglesia.</small>
     <div class="trampa" aria-hidden="true"><label for="web">Web</label><input id="web" tabindex="-1" autocomplete="off"></div>
     <div class="err" id="err" role="alert"></div>
     <div class="hecho" id="hecho" role="status"></div>
@@ -56,12 +59,12 @@ const $=s=>document.querySelector(s);
 const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date());
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();$('#err').textContent='';
-  const d={nombre:$('#nombre').value.trim(),web:$('#web').value,culto:hoy};
+  const d={nombre:$('#nombre').value.trim(),tel:$('#tel').value.trim(),web:$('#web').value,culto:hoy};
   if(d.nombre.length<2){$('#err').textContent='Escribe el nombre de la persona.';$('#nombre').focus();return}
   $('#enviar').disabled=true;$('#enviar').textContent='Enviando…';
   try{const r=await fetch('/api/ujieres/visita',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d)});
     const j=await r.json();if(!j.ok)throw new Error(j.error||'Error');
-    $('#nombre').value='';$('#hecho').textContent='✅ '+d.nombre+' registrado/a correctamente.';clearTimeout(window.th);window.th=setTimeout(()=>$('#hecho').textContent='',4000);$('#nombre').focus()}
+    $('#nombre').value='';$('#tel').value='';$('#hecho').textContent='✅ '+d.nombre+' registrado/a correctamente.';clearTimeout(window.th);window.th=setTimeout(()=>$('#hecho').textContent='',4000);$('#nombre').focus()}
   catch(x){$('#err').textContent=x.message==='Failed to fetch'?'Sin conexión. Inténtalo de nuevo.':x.message}
   $('#enviar').disabled=false;$('#enviar').textContent='Registrar visita'});
 </script>

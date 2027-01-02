@@ -210,7 +210,7 @@ main{max-width:1000px;margin:0 auto;padding:8px max(5vw,16px) 60px}
 .pctabs button{font-weight:700;font-size:16px}.pctabs button.on{background:var(--gold);color:#111;border-color:var(--gold)}
 #ujv{margin-top:16px}.ujhead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}.ujhead h2{margin:0;font-size:34px}
 .ujhead a{color:var(--gold)}#ujcopy{min-height:32px;font-size:13px;padding:0 10px;margin-left:6px}
-.ujstats{display:flex;gap:18px;font-size:15px;color:var(--mut)}.ujright{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}.ujrep{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:14px}#ujrep{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;padding:0 10px;font-size:16px}#ujfull,#ujcerrar{min-height:48px;font-weight:700}#ujfull[hidden],#ujcerrar[hidden]{display:none}#ujproy{font-size:17px;padding:0 20px;min-height:48px}.ujstats b{color:var(--gold);font-size:22px}
+.ujstats{display:flex;gap:18px;font-size:15px;color:var(--mut)}.ujsave{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:15px}.ujsave button{min-height:44px}.ujright{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap}.ujrep{display:flex;gap:6px;align-items:center;color:var(--mut);font-size:14px}#ujrep{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;padding:0 10px;font-size:16px}#ujfull,#ujcerrar{min-height:48px;font-weight:700}#ujfull[hidden],#ujcerrar[hidden]{display:none}#ujproy{font-size:17px;padding:0 20px;min-height:48px}.ujstats b{color:var(--gold);font-size:22px}
 .ujtools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
 #ujq{flex:1;min-width:240px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
 .ujtools label{display:flex;gap:6px;align-items:center;color:var(--mut)}
@@ -525,33 +525,71 @@ $('#calv').addEventListener('click',async e=>{const b=e.target.closest('button')
   if(b.id==='calcambia'){calId='';renderCal();return}
   if(b.id==='calok'){const m=$('#calmsg');m.classList.remove('ok');try{calId=(await req('calendario',{url:$('#calin').value})).url||'';if(!calId){m.textContent='Pega un enlace del calendario.';return}renderCal()}catch(x){m.textContent=x.message}}});
 $('#pctabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
-async function cargarVisitas(){if(!usuario||!usuario.soloPc)return;try{visitas=(await req('ujieres/visitas')).visitas||[];renderUj()}catch(e){$('#ujv').innerHTML='<p class="uvac">No se pudieron cargar las visitas.</p>'}}
+async function cargarVisitas(){if(!usuario||!usuario.soloPc)return;try{visitas=(await req('ujieres/visitas')).visitas||[];renderUj();guardarPendientes(false)}catch(e){$('#ujv').innerHTML='<p class="uvac">No se pudieron cargar las visitas.</p>'}}
+// Guardado automático en la carpeta «registro ujieres» del ordenador
+let ujPend=[],ujDirNom='',ujEstado='',ujDirH=null;
+function idb(){return new Promise((ok,ko)=>{const r=indexedDB.open('cv-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)})}
+async function idbGet(k){const d=await idb();return new Promise(ok=>{const r=d.transaction('h').objectStore('h').get(k);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}
+async function idbSet(k,v){const d=await idb();return new Promise(ok=>{const t=d.transaction('h','readwrite');t.objectStore('h').put(v,k);t.oncomplete=ok;t.onerror=ok})}
+async function dirGuardado(pedir){const h=ujDirH||await idbGet('dir').catch(()=>null);if(!h)return null;ujDirNom=h.name;
+  try{if(await h.queryPermission({mode:'readwrite'})==='granted')return h;if(pedir&&await h.requestPermission({mode:'readwrite'})==='granted')return h}catch(e){}return null}
+async function elegirCarpeta(){if(!window.showDirectoryPicker){toast('Este navegador no permite elegir carpeta. Usa Chrome o Edge.');return}
+  try{let h=await showDirectoryPicker({id:'cv-ujieres',mode:'readwrite',startIn:'desktop'});
+    if(lc(h.name)!=='registro ujieres')h=await h.getDirectoryHandle('registro ujieres',{create:true});
+    ujDirH=h;ujDirNom=h.name;try{await idbSet('dir',h)}catch(e){}toast('📁 Carpeta elegida: '+h.name);await guardarPendientes(true)}catch(e){if(e&&e.name!=='AbortError')toast('No se pudo usar esa carpeta.')}}
+const ujCsv=l=>{const c=s=>'"'+String(s||'').replace(/"/g,'""')+'"';return l.map(v=>{const d=new Date(v.t);return [d.toLocaleDateString('es-ES'),d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),v.nombre,v.tel?'+'+v.tel:''].map(c).join(';')}).join('\r\n')};
+const UJCAB='"Fecha";"Hora";"Nombre y apellidos";"Móvil"';
+const ujNom=x=>'Registro ujieres '+x.dia+'.csv';
+let ujGuardando=false;
+async function guardarPendientes(pedir){if(!usuario||!usuario.soloPc||ujGuardando)return;ujGuardando=true;
+  try{ujPend=(await req('ujieres/archivo')).lotes||[];const d=await dirGuardado(pedir);
+    if(d){for(const x of ujPend){const fh=await d.getFileHandle(ujNom(x),{create:true}),prev=await (await fh.getFile()).text();
+        const w=await fh.createWritable();await w.write(prev.trim()?prev.replace(/\s+$/,'')+'\r\n'+ujCsv(x.visitas)+'\r\n':'\ufeff'+UJCAB+'\r\n'+ujCsv(x.visitas)+'\r\n');await w.close();
+        await req('ujieres/archivo',{id:x.id})}
+      if(ujPend.length)toast('💾 Guardado en «'+d.name+'»: '+ujPend.map(ujNom).join(', '));ujPend=[];ujEstado='ok'}
+    else ujEstado=(ujDirH||await idbGet('dir').catch(()=>null))?'permiso':'sin'}
+  catch(e){ujEstado='error'}ujGuardando=false;pintaGuardado()}
+function descargarPendientes(){for(const x of ujPend){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+UJCAB+'\r\n'+ujCsv(x.visitas)+'\r\n'],{type:'text/csv;charset=utf-8'}));a.download=ujNom(x);a.click();req('ujieres/archivo',{id:x.id}).catch(()=>{})}
+  ujPend=[];pintaGuardado();toast('Descargado en la carpeta Descargas.')}
+function pintaGuardado(){const e=$('#ujsave');if(!e)return;const n=ujPend.length,pend=n?` · <b>${n}</b> registro${n>1?'s':''} pendiente${n>1?'s':''} de guardar`:'';
+  const fs=!!window.showDirectoryPicker;
+  e.innerHTML=`<span>💾 Cada día a las <b>17:00</b> la lista se vacía y se guarda en ${ujDirNom?'la carpeta <b>«'+esc(ujDirNom)+'»</b>':'la carpeta <b>«registro ujieres»</b> del escritorio'}${pend}.</span>`+
+    (!fs?(n?'<button id="ujbaja">⬇️ Descargar ahora</button>':''):
+     ujEstado==='sin'||!ujDirNom?'<button class="pri" id="ujdir">📁 Elegir carpeta</button>':
+     ujEstado==='permiso'?'<button class="pri" id="ujgu">🔓 Permitir guardar en la carpeta</button><button id="ujdir">Cambiar carpeta</button>':
+     '<button id="ujdir">Cambiar carpeta</button>')}
+setInterval(()=>{if(usuario&&usuario.soloPc)guardarPendientes(false).then(()=>cargarVisitas())},5*60000);
 function renderUj(){const q=lc(norm(($('#ujq')&&$('#ujq').value)||''));
   const mes=new Date();mes.setDate(1);mes.setHours(0,0,0,0);
   const l=visitas.filter(v=>!q||lc(v.nombre).includes(q));
   const url=location.origin+'/ujieres';
   const fila=v=>{const d=new Date(v.t);
     return `<tr><td>${d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}<small>${d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}</small></td>
-      <td><b>${esc(v.nombre)}</b></td><td class="uja"><button data-vac="editar|${v.id}">✏️ Editar</button><button data-vac="borrar|${v.id}" aria-label="Borrar">🗑️</button></td></tr>`};
+      <td><b>${esc(v.nombre)}</b></td><td>${v.tel?`<a href="https://wa.me/${esc(v.tel)}" target="_blank" rel="noopener">+${esc(v.tel)}</a>`:'<span class="uvac">—</span>'}</td><td class="uja"><button data-vac="editar|${v.id}">✏️ Editar</button><button data-vac="borrar|${v.id}" aria-label="Borrar">🗑️</button></td></tr>`};
   if(!$('#ujq'))$('#ujv').innerHTML=`<div class="ujhead"><div><h2>🙋 Ujieres · Visitas nuevas</h2><p class="uvac">Datos recogidos en el formulario de ujieres: <a href="${url}" target="_blank" rel="noopener">${esc(url.replace(/^https?:\/\//,''))}</a> <button id="ujcopy">Copiar enlace</button></p></div><div class="ujright"><div class="ujstats" id="ujstats"></div><label class="ujrep">Pantallas (splitter) <select id="ujrep"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><button class="pri" id="ujproy">📽️ Proyectar</button><button id="ujfull" hidden>⛶ Pantalla completa</button><button id="ujcerrar" hidden>✖ Cerrar proyección</button></div></div>
     <div class="ujtools"><input id="ujq" type="search" placeholder="Buscar por nombre…"><button id="ujcsv">⬇️ Descargar (CSV)</button><button id="ujrel">🔄 Actualizar</button></div>
-    <div id="ujtab"></div>`;
+    <div class="ujsave" id="ujsave"></div>
+    <div id="ujtab"></div>`;pintaGuardado();
   if($('#ujrep'))$('#ujrep').value=String(repProy());
   $('#ujstats').innerHTML=`<span><b>${visitas.length}</b> en total</span><span><b>${visitas.filter(v=>v.t>=mes.getTime()).length}</b> este mes</span>`;
-  $('#ujtab').innerHTML=l.length?`<table class="ujt"><thead><tr><th>Fecha</th><th>Nombre y apellidos</th><th></th></tr></thead><tbody>${l.map(fila).join('')}</tbody></table>`:'<p class="uvac">Todavía no hay visitas registradas.</p>'}
+  $('#ujtab').innerHTML=l.length?`<table class="ujt"><thead><tr><th>Fecha</th><th>Nombre y apellidos</th><th>Móvil</th><th></th></tr></thead><tbody>${l.map(fila).join('')}</tbody></table>`:'<p class="uvac">Todavía no hay visitas registradas.</p>'}
 $('#ujv').addEventListener('input',e=>{if(e.target.id==='ujq')renderUj()});
 $('#ujv').addEventListener('change',e=>{if(e.target.id==='ujp')renderUj();if(e.target.id==='ujrep'){try{localStorage.setItem('cv-proy-rep',e.target.value)}catch(x){}marcaProy();projWins.forEach(w=>w.postMessage({rep:+e.target.value},location.origin))}});
 $('#ujv').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='ujrel')return cargarVisitas();
+  if(b.id==='ujdir'){elegirCarpeta();return}
+  if(b.id==='ujgu'){guardarPendientes(true);return}
+  if(b.id==='ujbaja'){descargarPendientes();return}
   if(b.id==='ujproy'){proyectar();return}
   if(b.id==='ujfull'){marcaProy();projWins.forEach(w=>{try{w.postMessage('cv-full',{targetOrigin:location.origin,delegate:'fullscreen'})}catch(x){w.postMessage('cv-full',location.origin)}});return}
   if(b.id==='ujcerrar'){projWins.forEach(w=>{try{w.close()}catch(x){}});projWins=[];proyPend=[];textoProy();marcaProy();toast('Proyección cerrada');return}
   if(b.id==='ujcopy'){try{await navigator.clipboard.writeText(location.origin+'/ujieres');toast('Enlace copiado')}catch(x){}return}
-  if(b.id==='ujcsv'){const c=s=>'"'+String(s||'').replace(/"/g,'""')+'"',rows=[['Fecha','Nombre y apellidos']].concat(visitas.map(v=>[new Date(v.t).toLocaleString('es-ES'),v.nombre]));
+  if(b.id==='ujcsv'){const c=s=>'"'+String(s||'').replace(/"/g,'""')+'"',rows=[['Fecha','Nombre y apellidos','Móvil']].concat(visitas.map(v=>[new Date(v.t).toLocaleString('es-ES'),v.nombre,v.tel?'+'+v.tel:'']));
     const blob=new Blob(['\ufeff'+rows.map(r=>r.map(c).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='visitas-ujieres.csv';a.click();return}
   if(b.dataset.vac){const[accion,id]=b.dataset.vac.split('|');if(accion==='borrar'&&!confirm('¿Borrar esta visita?'))return;
-    let nombre;if(accion==='editar'){const v=visitas.find(x=>x.id===id);nombre=prompt('Corrige el nombre y apellidos:',v?v.nombre:'');if(nombre===null)return;nombre=norm(nombre);if(nombre.length<2){toast('Escribe un nombre válido.');return}}
-    try{await req('ujieres/visitas',{accion,id,nombre});cargarVisitas();if(accion==='editar')toast('Nombre corregido')}catch(x){toast(x.message)}}});
+    let nombre;if(accion==='editar'){const v=visitas.find(x=>x.id===id);nombre=prompt('Corrige el nombre y apellidos:',v?v.nombre:'');if(nombre===null)return;nombre=norm(nombre);if(nombre.length<2){toast('Escribe un nombre válido.');return}
+      var tel=prompt('Móvil (déjalo vacío si no lo tiene):',v&&v.tel?'+'+v.tel:'');if(tel===null)tel=v&&v.tel||''}
+    try{await req('ujieres/visitas',{accion,id,nombre,tel});cargarVisitas();if(accion==='editar')toast('Nombre corregido')}catch(x){toast(x.message)}}});
 function render(){renderNext();renderRec();renderList()}
 
 function docHTML(){

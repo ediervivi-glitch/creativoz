@@ -114,3 +114,26 @@ export function avisoVencido(a, ahora = Date.now()) {
   if (/Nuevo apunte|Nueva inscripción|^❌ Baja/.test(a.title)) return a.t + 864e5 <= ahora;
   return false;
 }
+
+// Ujieres: a las 17:00 (Madrid) las visitas anteriores salen de la lista y pasan al archivo,
+// agrupadas por día, hasta que el ordenador las guarda en la carpeta «registro ujieres».
+export async function archivarUjieres(ahora = Date.now()) {
+  const hoy = hoyMadrid(), corte = madridMs(hoy, "17:00");
+  if (ahora < corte) return 0;
+  const s = store();
+  if ((await s.get("ujcorte", { type: "text" })) === hoy) return 0;
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" });
+  let salen = [];
+  await modificar("visitas", () => [], (l) => { salen = l.filter((v) => v.t < corte); const quedan = l.filter((v) => v.t >= corte); l.length = 0; l.push(...quedan); });
+  if (salen.length) {
+    const porDia = {};
+    for (const v of salen) (porDia[fmt.format(new Date(v.t))] ||= []).push(v);
+    await modificar("ujarchivo", () => [], (a) => {
+      for (const [dia, vs] of Object.entries(porDia)) a.push({ id: dia + "-" + ahora.toString(36), dia, t: ahora, visitas: vs.sort((x, y) => x.t - y.t), bajado: 0 });
+      // Lo ya guardado en el ordenador se borra del servidor a los 90 días
+      const lim = ahora - 90 * 864e5; for (let i = a.length - 1; i >= 0; i--) if (a[i].bajado && a[i].bajado < lim) a.splice(i, 1);
+    });
+  }
+  await s.set("ujcorte", hoy);
+  return salen.length;
+}

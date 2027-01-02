@@ -1,7 +1,7 @@
 // CreatiVoz · Proyección y sonido: cuentas del equipo y apuntes, guardados en Netlify Blobs
 import crypto from "node:crypto";
 import { parseICS } from "../lib/ical.mjs";
-import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido, cerrarEnMoviles, inicioCulto, telsTodos } from "../lib/comun.mjs";
+import { ADMINS, store, modificar, esAdmin, notificar, telsAdmins, vapid, cuando, RN, avisoVencido, cerrarEnMoviles, inicioCulto, telsTodos, archivarUjieres } from "../lib/comun.mjs";
 
 const vacio = () => ({ horas: { "0": "11:00", "2": "20:00", "4": "20:00", "6": "19:00" }, disp: {}, tel: {} });
 const igual = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
@@ -88,7 +88,10 @@ export default async (req) => {
       const txt = (v, n) => String(v || "").trim().replace(/\s+/g, " ").slice(0, n);
       const nombre = txt(body.nombre, 80);
       if (nombre.length < 2) return fallo("Escribe el nombre y apellidos de la persona.");
-      const v = { id: crypto.randomBytes(6).toString("hex"), t: Date.now(), nombre, culto: txt(body.culto, 10) };
+      let telV = String(body.tel || "").replace(/\D/g, "");
+      if (telV && (telV.length < 9 || telV.length > 15)) return fallo("Escribe un móvil válido (o déjalo vacío).");
+      if (telV.length === 9) telV = "34" + telV;
+      const v = { id: crypto.randomBytes(6).toString("hex"), t: Date.now(), nombre, tel: telV, culto: txt(body.culto, 10) };
       await modificar("visitas", () => [], (l) => { l.unshift(v); if (l.length > 3000) l.length = 3000; });
       return json({ ok: true });
     }
@@ -207,14 +210,25 @@ export default async (req) => {
     // Apartado «Ujieres»: solo para las cuentas de ordenador
     if (ruta === "ujieres/visitas") {
       if (!yo.soloPc) return fallo("Este apartado solo está disponible en la cuenta del ordenador.", 403);
-      if (req.method === "GET") return json({ ok: true, visitas: (await store().get("visitas", { type: "json" })) || [] });
+      if (req.method === "GET") { await archivarUjieres(); return json({ ok: true, visitas: (await store().get("visitas", { type: "json" })) || [] }); }
       const id = String(body.id || ""), acc = body.accion;
       await modificar("visitas", () => [], (l) => {
         const i = l.findIndex((x) => x.id === id); if (i < 0) return;
         if (acc === "contactado") l[i].contactado = !l[i].contactado;
-        else if (acc === "editar") { const n = String(body.nombre || "").trim().replace(/\s+/g, " ").slice(0, 80); if (n.length >= 2) l[i].nombre = n; }
+        else if (acc === "editar") { const n = String(body.nombre || "").trim().replace(/\s+/g, " ").slice(0, 80); if (n.length >= 2) l[i].nombre = n;
+          if (body.tel !== undefined) { let t = String(body.tel || "").replace(/\D/g, ""); if (t.length === 9) t = "34" + t; l[i].tel = t.length >= 9 && t.length <= 15 ? t : ""; } }
         else if (acc === "borrar") l.splice(i, 1);
       });
+      return json({ ok: true });
+    }
+
+    // Registros archivados a las 17:00 que el ordenador aún tiene que guardar en su carpeta
+    if (ruta === "ujieres/archivo") {
+      if (!yo.soloPc) return fallo("Este apartado solo está disponible en la cuenta del ordenador.", 403);
+      await archivarUjieres();
+      if (req.method === "GET") { const a = (await store().get("ujarchivo", { type: "json" })) || []; return json({ ok: true, lotes: a.filter((x) => !x.bajado) }); }
+      const id = String(body.id || "");
+      await modificar("ujarchivo", () => [], (a) => { const x = a.find((y) => y.id === id); if (x) x.bajado = Date.now(); });
       return json({ ok: true });
     }
 
